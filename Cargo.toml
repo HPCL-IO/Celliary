@@ -66,14 +66,12 @@ celliary-panel = { path = "crates/celliary-panel" }
 tokio = { version = "1.54", features = ["full"] }
 tokio-util = "0.7"
 futures = "0.3"
-bytes = "1"
 async-trait = "0.1"
 parking_lot = "0.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
 toml = "1"
 thiserror = "2"
-anyhow = "1"
 clap = { version = "4.6", features = ["derive", "env"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
@@ -82,7 +80,6 @@ time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"
 axum = { version = "0.8.9", features = ["ws"] }
 tower = "0.5"
 tower-http = { version = "0.7", features = ["fs", "trace"] }
-hyper = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
 aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 ed25519-dalek = { version = "3", features = ["rand_core"] }

@@ -253,12 +253,7 @@ impl Transport for RouterTransport {
         let req = req
             .body(body)
             .map_err(|e| ClientError::Config(e.to_string()))?;
-        let resp = self
-            .router
-            .clone()
-            .oneshot(req)
-            .await
-            .map_err(|e| ClientError::Transport(e.to_string()))?;
+        let Ok(resp) = self.router.clone().oneshot(req).await;
         let status = resp.status().as_u16();
         let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
             .await

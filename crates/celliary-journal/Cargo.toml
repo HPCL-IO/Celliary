@@ -16,7 +16,6 @@ thiserror.workspace = true
 parking_lot.workspace = true
 tokio = { workspace = true }
 redb = "5"
-tracing.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

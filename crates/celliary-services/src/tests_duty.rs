@@ -265,7 +265,7 @@ async fn a_comb_without_postgresql_starts_no_postgresql_in_either_mode() {
         for o in out.values() {
             assert!(o.services.iter().all(|s| s.kind != "postgresql"));
         }
-        for (_, (n, _)) in w.mesh.nodes.lock().iter() {
+        for (n, _) in w.mesh.nodes.lock().values() {
             assert!(
                 n.runner
                     .files
