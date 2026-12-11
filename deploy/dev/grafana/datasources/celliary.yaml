@@ -1,0 +1,45 @@
+apiVersion: 1
+datasources:
+  - name: "Celliary GreptimeDB"
+    type: "info8fcc-greptimedb-datasource"
+    uid: "celliary-greptimedb"
+    access: "proxy"
+    url: "http://greptimedb:4000"
+    isDefault: true
+    editable: false
+    jsonData:
+      host: "http://greptimedb:4000"
+      defaultDatabase: "celliary"
+      logs:
+        defaultDatabase: "celliary"
+        defaultTable: "celliary_logs"
+        timeColumn: "greptime_timestamp"
+        messageColumn: "message"
+        levelColumn: "severity"
+        traceIdColumn: "trace_id"
+      traces:
+        defaultDatabase: "celliary"
+        defaultTable: "opentelemetry_traces"
+        durationColumn: "duration_nano"
+        durationUnit: "nanoseconds"
+        operationNameColumn: "span_name"
+        parentSpanIdColumn: "parent_span_id"
+        serviceNameColumn: "service_name"
+        spanIdColumn: "span_id"
+        startTimeColumn: "timestamp"
+        traceIdColumn: "trace_id"
+        tagsColumn: "span_attributes"
+        serviceTagsColumn: "resource_attributes"
+        eventsColumnPrefix: "span_events"
+  - name: "Celliary traces (Jaeger API)"
+    type: "jaeger"
+    uid: "celliary-jaeger"
+    access: "proxy"
+    url: "http://greptimedb:4000/v1/jaeger"
+    editable: false
+    jsonData:
+      httpHeaderName1: "x-greptime-db-name"
+      httpHeaderName2: "x-greptime-trace-table-name"
+    secureJsonData:
+      httpHeaderValue1: "celliary"
+      httpHeaderValue2: "opentelemetry_traces"

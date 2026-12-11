@@ -1,0 +1,21 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "bucket", "data_type": "TimestampNanosecond" },
+            { "name": "value", "data_type": "Float64" }
+          ]
+        },
+        "rows": [
+          [1765324800000000000, 12.5],
+          [1765324860000000000, null],
+          [1765324920000000000, 31.25]
+        ],
+        "total_rows": 3
+      }
+    }
+  ],
+  "execution_time_ms": 6
+}

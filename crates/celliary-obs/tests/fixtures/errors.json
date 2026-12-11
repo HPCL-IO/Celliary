@@ -1,0 +1,24 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "service_name", "data_type": "String" },
+            { "name": "span_name", "data_type": "String" },
+            { "name": "span_status_message", "data_type": "String" },
+            { "name": "occurrences", "data_type": "Int64" },
+            { "name": "last_seen", "data_type": "TimestampNanosecond" },
+            { "name": "sample_trace_id", "data_type": "String" }
+          ]
+        },
+        "rows": [
+          ["chat-api", "SendMessage", "deadline exceeded", 57, 1765324800002500000, "5b8efff798038103d269b633813fc60c"],
+          ["gateway", "POST /v1/messages", "", 3, 1765324790000000000, "0af7651916cd43dd8448eb211c80319c"]
+        ],
+        "total_rows": 2
+      }
+    }
+  ],
+  "execution_time_ms": 25
+}

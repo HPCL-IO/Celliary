@@ -1,0 +1,29 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "ts", "data_type": "TimestampNanosecond" },
+            { "name": "cell", "data_type": "String" },
+            { "name": "server", "data_type": "String" },
+            { "name": "level", "data_type": "String" },
+            { "name": "app", "data_type": "String" },
+            { "name": "component", "data_type": "String" },
+            { "name": "severity", "data_type": "String" },
+            { "name": "message", "data_type": "String" },
+            { "name": "trace_id", "data_type": "String" },
+            { "name": "lines", "data_type": "Int64" },
+            { "name": "masked", "data_type": "Boolean" }
+          ]
+        },
+        "rows": [
+          [1765324800123000000, "madrid", "mad-a-1", "l1", "chat", "api", "error", "db pool timeout for account_id=8812 from 203.0.113.7", "0af7651916cd43dd8448eb211c80319c", 1, false],
+          [1764720000000000000, "madrid", "mad-a-2", null, null, "sshd.service", "error", "timeout from <ip>\nretry for user_id=<account>", null, 2, true]
+        ],
+        "total_rows": 2
+      }
+    }
+  ],
+  "execution_time_ms": 42
+}

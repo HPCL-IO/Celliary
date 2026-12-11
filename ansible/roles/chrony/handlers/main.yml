@@ -1,0 +1,5 @@
+- name: Restart chrony
+  ansible.builtin.service:
+    name: chrony
+    state: restarted
+  when: celliary_systemd | bool and not celliary_container | bool

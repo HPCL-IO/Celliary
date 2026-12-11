@@ -1,0 +1,30 @@
+#!/bin/sh
+set -u
+bin="{{ celliary_binary }}"
+prev="{{ celliary_binary }}.previous"
+unit="{{ celliary_unit }}"
+marker="{{ celliary_data_dir }}/upgrade/pending.json"
+count=/run/celliary-rollback.count
+if [ ! -f "$marker" ]; then
+  rm -f "$count"
+  logger -t celliary-rollback "$unit failed outside an upgrade; systemd restarts it"
+  exit 0
+fi
+n=$(cat "$count" 2>/dev/null || echo 0)
+case "$n" in ''|*[!0-9]*) n=0 ;; esac
+n=$((n + 1))
+echo "$n" > "$count"
+result=$(systemctl show -p Result --value "$unit")
+if [ "$n" -lt {{ celliary_rollback_after }} ] && [ "$result" != "start-limit-hit" ]; then
+  logger -t celliary-rollback "$unit failed $n time(s) since the upgrade; rolling back after {{ celliary_rollback_after }}"
+  exit 0
+fi
+if [ -x "$prev" ] && ! cmp -s "$prev" "$bin"; then
+  cp -p "$prev" "$bin.restoring" && mv -f "$bin.restoring" "$bin" || exit 1
+  rm -f "$count"
+  logger -t celliary-rollback "$unit kept failing after the upgrade; restored the previous Celliary binary"
+  systemctl reset-failed "$unit"
+  systemctl start --no-block "$unit"
+else
+  logger -t celliary-rollback "$unit kept failing after the upgrade and there is no other binary to go back to"
+fi

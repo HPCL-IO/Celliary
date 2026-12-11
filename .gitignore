@@ -1,0 +1,5 @@
+/target/
+/crates/celliary-ui/dist/
+/crates/celliary-ui/vendor/
+/output/
+/deploy/harness/state/

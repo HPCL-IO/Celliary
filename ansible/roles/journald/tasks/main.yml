@@ -1,0 +1,20 @@
+- name: Keep the journald drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Limit the journal
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/90-celliary.conf
+    mode: "0644"
+    content: |
+      [Journal]
+      Storage=persistent
+      Compress=yes
+      SystemMaxUse={{ celliary_journald_max_use }}
+      SystemKeepFree={{ celliary_journald_keep_free }}
+      MaxRetentionSec={{ celliary_journald_retention }}
+      RateLimitIntervalSec=30s
+      RateLimitBurst=10000
+  notify: Restart journald

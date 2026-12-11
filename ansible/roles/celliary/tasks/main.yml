@@ -1,0 +1,40 @@
+- name: Keep Celliary's helper folder
+  ansible.builtin.file:
+    path: /usr/local/lib/celliary
+    state: directory
+    mode: "0755"
+
+- name: Write the script that restores the previous Celliary binary
+  ansible.builtin.template:
+    src: rollback.sh.j2
+    dest: /usr/local/lib/celliary/rollback.sh
+    mode: "0755"
+
+- name: Write the rollback unit
+  ansible.builtin.template:
+    src: celliary-rollback.service.j2
+    dest: /etc/systemd/system/celliary-rollback.service
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Keep the agent's drop-in folder
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ celliary_unit }}.d"
+    state: directory
+    mode: "0755"
+
+- name: Roll back when the agent keeps failing to start
+  ansible.builtin.template:
+    src: rollback-dropin.conf.j2
+    dest: "/etc/systemd/system/{{ celliary_unit }}.d/50-celliary-rollback.conf"
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Check the rollback script
+  ansible.builtin.command: sh -n /usr/local/lib/celliary/rollback.sh
+  changed_when: false
+
+- name: Check the rollback unit
+  ansible.builtin.command: systemd-analyze verify /etc/systemd/system/celliary-rollback.service
+  changed_when: false
+  when: celliary_systemd | bool

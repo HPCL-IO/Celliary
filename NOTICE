@@ -1,0 +1,8 @@
+Celliary
+Copyright 2026 The Celliary Authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The panel's build script (crates/celliary-ui/build.sh) downloads MapLibre GL JS
+(BSD-3-Clause, its licence is copied next to it in the built panel) and the
+Natural Earth outlines (public domain). They are not part of this repository.

@@ -1,0 +1,32 @@
+[package]
+name = "celliary-services"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+celliary-core.workspace = true
+celliary-cell.workspace = true
+celliary-duty.workspace = true
+celliary-manifest.workspace = true
+celliary-secrets.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+parking_lot.workspace = true
+reqwest.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+getrandom = "0.4"
+rcgen = "0.14"
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full", "test-util"] }

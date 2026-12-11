@@ -1,0 +1,754 @@
+{
+  "paths": {
+    "/api/v1/ops/channels": {
+      "get": {
+        "summary": "Alert channels with the state of their credentials on this server and their last delivery",
+        "tags": [
+          "ops"
+        ],
+        "responses": {
+          "200": {
+            "description": "Channels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpsChannel"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/channels/{channel}/secret": {
+      "put": {
+        "summary": "Set or replace a channel's credentials. The values go to the secret store of every voter; the journal records only the new reference",
+        "tags": [
+          "ops"
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSecretResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "description": "Alert channel id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsSecretRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/channels/{channel}/test": {
+      "post": {
+        "summary": "Send a test message through a channel from this server",
+        "tags": [
+          "ops"
+        ],
+        "responses": {
+          "200": {
+            "description": "Outcome of the attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsTestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "description": "Alert channel id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsTestRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/alerts/{alert}/ack": {
+      "post": {
+        "summary": "Acknowledge an alert; this stops escalation to the admin on duty",
+        "tags": [
+          "ops"
+        ],
+        "responses": {
+          "201": {
+            "description": "Written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsAckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert",
+            "in": "path",
+            "required": true,
+            "description": "Alert id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/deliveries": {
+      "get": {
+        "summary": "Deliveries of alerts, drill notices and channel tests, newest first",
+        "tags": [
+          "ops"
+        ],
+        "responses": {
+          "200": {
+            "description": "Deliveries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpsDelivery"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert",
+            "in": "query",
+            "required": false,
+            "description": "Only this alert (drill notices and channel tests are left out)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Only this channel",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "At most this many rows (1-1000, default 200)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OpsChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "target",
+          "min_severity",
+          "enabled",
+          "secret"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "messenger",
+              "telegram",
+              "email",
+              "sms",
+              "call",
+              "webhook"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "description": "Bot endpoint, chat id, e-mail address, phone number or webhook URL; empty for SMS and call channels used only for escalation"
+          },
+          "secret_ref": {
+            "type": "string",
+            "nullable": true,
+            "description": "ops/channels/{channel}#{version}"
+          },
+          "min_severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "string",
+            "enum": [
+              "set",
+              "missing",
+              "outdated",
+              "not_needed",
+              "unknown"
+            ],
+            "description": "Whether this server holds the version of the credentials the journal names"
+          },
+          "secret_error": {
+            "type": "string",
+            "description": "Why the secret state is unknown"
+          },
+          "last_delivery": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "alert": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string",
+                "description": "alert, resolved, escalation (first word of the detail)"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "at_ms": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "OpsSecretRequest": {
+        "type": "object",
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "messenger: token, chat; telegram: token, api; email: host, port, username, password, from, tls (tls or starttls), ca_pem; sms and call: account_sid, auth_token, from, api; webhook: token, signing_key"
+          }
+        }
+      },
+      "OpsSecretResult": {
+        "type": "object",
+        "required": [
+          "entry",
+          "hlc",
+          "committed",
+          "secret_ref",
+          "version",
+          "stored",
+          "failed"
+        ],
+        "properties": {
+          "entry": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              }
+            }
+          },
+          "hlc": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "secret_ref": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "stored": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Servers that hold the new credentials"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "server": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Voters that could not be reached; they fetch the credentials from a peer later"
+          }
+        }
+      },
+      "OpsTestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "type": "string",
+            "nullable": true,
+            "description": "Recipient instead of the channel's target (chat id, address or phone number)"
+          }
+        }
+      },
+      "OpsTestResult": {
+        "type": "object",
+        "required": [
+          "channel",
+          "ok",
+          "detail",
+          "simulated"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OpsAckResult": {
+        "type": "object",
+        "required": [
+          "entry",
+          "hlc",
+          "committed",
+          "alert"
+        ],
+        "properties": {
+          "entry": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              }
+            }
+          },
+          "hlc": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "alert": {
+            "type": "string"
+          }
+        }
+      },
+      "OpsDelivery": {
+        "type": "object",
+        "required": [
+          "alert",
+          "channel",
+          "event",
+          "ok",
+          "detail",
+          "at_ms",
+          "severity",
+          "key"
+        ],
+        "properties": {
+          "alert": {
+            "type": "string",
+            "description": "The alert; empty for drill notices and channel tests"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string",
+            "description": "alert, resolved, escalation (first word of the detail), drill_announce, drill_report, or test"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cell": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "The alert key, drill <id> for drill notices, or test"
+          },
+          "drill": {
+            "type": "string",
+            "description": "The drill, for drill notices"
+          },
+          "server": {
+            "type": "string",
+            "nullable": true,
+            "description": "The server that sent a channel test"
+          }
+        },
+        "description": "A message sent for an alert, a drill notice or a channel test"
+      }
+    }
+  }
+}

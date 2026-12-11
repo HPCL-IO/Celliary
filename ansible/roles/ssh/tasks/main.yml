@@ -1,0 +1,40 @@
+- name: Look for the SSH server
+  ansible.builtin.stat:
+    path: /usr/sbin/sshd
+  register: celliary_sshd
+
+- name: Harden the SSH server
+  when: celliary_sshd.stat.exists
+  block:
+    - name: Keep the SSH drop-in folder
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        mode: "0755"
+
+    - name: Write the SSH hardening
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-celliary.conf
+        mode: "0644"
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin no
+          PermitEmptyPasswords no
+          X11Forwarding no
+          AllowAgentForwarding no
+          MaxAuthTries {{ celliary_ssh_max_auth_tries }}
+          LoginGraceTime 30
+          ClientAliveInterval 300
+          ClientAliveCountMax 2
+      notify: Reload SSH
+
+    - name: Keep the folder sshd checks for
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        mode: "0755"
+
+    - name: Check the SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false

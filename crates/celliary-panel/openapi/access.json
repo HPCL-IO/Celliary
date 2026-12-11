@@ -1,0 +1,924 @@
+{
+  "paths": {
+    "/api/v1/login/methods": {
+      "get": {
+        "summary": "Sign-in adapters the comb allows, and the passkey relying party of this panel",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginMethods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/login/passkey/start": {
+      "post": {
+        "summary": "Start a sign-in with a passkey or hardware key: returns WebAuthn request options for navigator.credentials.get; without an admin id the options list no credentials and the browser offers the device's discoverable passkeys",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOffer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/login/passkey/finish": {
+      "post": {
+        "summary": "Finish a passkey sign-in with the authenticator's assertion",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyFinish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkeys/register/start": {
+      "post": {
+        "summary": "Start registering a passkey or hardware key for the signed-in admin: returns WebAuthn creation options for navigator.credentials.create",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOffer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passkeys/register/finish": {
+      "post": {
+        "summary": "Finish a registration with the authenticator's attestation; writes admin_passkey_add with the credential's public part only",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyFinish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAdded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admins/{admin}/passkeys": {
+      "get": {
+        "summary": "An admin's passkeys and hardware keys, with whether each can sign in on this panel",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin",
+            "in": "path",
+            "required": true,
+            "description": "Admin id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admins/{admin}/passkeys/{credential}": {
+      "delete": {
+        "summary": "Remove a passkey or hardware key; writes admin_passkey_remove (within the signed-in admin's rights)",
+        "tags": [
+          "auth"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "admin",
+            "in": "path",
+            "required": true,
+            "description": "Admin id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "credential",
+            "in": "path",
+            "required": true,
+            "description": "Credential id, base64url",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/releases": {
+      "get": {
+        "summary": "Releases with their step history, newest first",
+        "tags": [
+          "apps"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "description": "Only this level",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "query",
+            "required": false,
+            "description": "Only this application",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "Only releases still rolling out",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "At most this many (1 to 500, 100 by default)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Releases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Adapter": {
+        "type": "string",
+        "enum": [
+          "hardware_key",
+          "key_file",
+          "password",
+          "otp",
+          "passkey"
+        ]
+      },
+      "LoginMethods": {
+        "type": "object",
+        "properties": {
+          "adapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adapter"
+            },
+            "description": "Adapters the comb setting login.adapters allows (all when unset)"
+          },
+          "passkeys": {
+            "type": "object",
+            "properties": {
+              "rp_id": {
+                "type": "string"
+              },
+              "rp_name": {
+                "type": "string"
+              },
+              "origins": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "rp_id",
+              "rp_name",
+              "origins"
+            ]
+          }
+        },
+        "required": [
+          "adapters",
+          "passkeys"
+        ]
+      },
+      "PasskeyLoginStart": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string",
+            "description": "The admin signing in. Leave it out to let the browser offer the passkeys saved on the device (discoverable sign-in); the panel finds the admin from the credential and its user handle."
+          }
+        }
+      },
+      "PasskeyRegisterStart": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passkey",
+              "hardware_key"
+            ],
+            "description": "hardware_key refuses authenticators that copy their keys to other devices"
+          },
+          "label": {
+            "type": "string",
+            "description": "A name to recognise the key by, at most 64 characters"
+          }
+        }
+      },
+      "PasskeyOffer": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Pass back with the answer; valid for five minutes on this server"
+          },
+          "options": {
+            "type": "object",
+            "description": "WebAuthn options in JSON form, { publicKey: ... }, binary fields in base64url",
+            "additionalProperties": true
+          },
+          "expires_ms": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ticket",
+          "options",
+          "expires_ms"
+        ]
+      },
+      "PasskeyFinish": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "object",
+            "description": "The authenticator's answer in WebAuthn JSON form (id, rawId, type, response), binary fields in base64url",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "ticket",
+          "credential"
+        ]
+      },
+      "PasskeySummary": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string",
+            "description": "Credential id, base64url"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passkey",
+              "hardware_key"
+            ]
+          },
+          "rp_id": {
+            "type": "string"
+          },
+          "added": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "synced": {
+            "type": "boolean",
+            "description": "The authenticator may copy the key to other devices"
+          },
+          "attested": {
+            "type": "boolean",
+            "description": "The hardware key proved its maker with a certificate from the panel's passkeys.attestation_ca list"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "It can sign in on this panel now"
+          },
+          "note": {
+            "type": "string",
+            "description": "Why it cannot sign in here"
+          }
+        },
+        "required": [
+          "credential",
+          "label",
+          "added",
+          "synced",
+          "usable",
+          "attested"
+        ]
+      },
+      "PasskeyList": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string"
+          },
+          "adapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adapter"
+            },
+            "description": "The admin's granted adapters"
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adapter"
+            },
+            "description": "Adapters the comb allows"
+          },
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PasskeySummary"
+            }
+          }
+        },
+        "required": [
+          "admin",
+          "adapters",
+          "allowed",
+          "passkeys"
+        ]
+      },
+      "PasskeyAdded": {
+        "type": "object",
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/PasskeySummary"
+          },
+          "entry": {
+            "type": "object"
+          },
+          "committed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "passkey",
+          "entry",
+          "committed"
+        ]
+      },
+      "ReleaseStep": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "state": {
+            "type": "object",
+            "description": "Release state, tagged by state"
+          }
+        },
+        "required": [
+          "at",
+          "state"
+        ]
+      },
+      "ReleaseStepView": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "state": {
+            "type": "object",
+            "description": "Release state, tagged by state"
+          },
+          "text": {
+            "type": "string"
+          },
+          "took_ms": {
+            "type": "integer",
+            "description": "Until the next step; until now for the current step of an active release"
+          }
+        },
+        "required": [
+          "at",
+          "state",
+          "text"
+        ]
+      },
+      "ReleaseView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "from_version": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object",
+            "description": "Release state, tagged by state: planned, canary, cell, wave, done, rolled_back"
+          },
+          "started": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "updated": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "elapsed_ms": {
+            "type": "integer"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseStepView"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "app",
+          "version",
+          "state",
+          "started",
+          "updated",
+          "active",
+          "elapsed_ms",
+          "steps"
+        ]
+      }
+    }
+  }
+}

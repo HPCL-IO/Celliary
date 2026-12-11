@@ -1,0 +1,9 @@
+- name: Refresh the package lists
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install the packages Celliary needs
+  ansible.builtin.apt:
+    name: "{{ celliary_packages }}"
+    state: present

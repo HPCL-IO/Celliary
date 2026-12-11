@@ -1,0 +1,639 @@
+{
+  "paths": {
+    "/api/v1/net/status": {
+      "get": {
+        "summary": "OpenZiti status: controllers, routers, enrolled identities, services and the last apply",
+        "tags": [
+          "net"
+        ],
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/net/tunnels": {
+      "get": {
+        "summary": "WireGuard fast tunnels with their classes and the health each end reports",
+        "tags": [
+          "net"
+        ],
+        "responses": {
+          "200": {
+            "description": "Tunnels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NetTunnel"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/net/tunnels/{a}/{b}": {
+      "put": {
+        "summary": "Set the classes of the tunnel between two servers; no classes removes it; the class pinned keeps the controller from changing it",
+        "tags": [
+          "net"
+        ],
+        "responses": {
+          "201": {
+            "description": "Written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetTunnelClasses"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "a",
+            "in": "path",
+            "required": true,
+            "description": "Server id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "b",
+            "in": "path",
+            "required": true,
+            "description": "Server id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/net/devices": {
+      "post": {
+        "summary": "Create a one-time OpenZiti enrolment token for a device of the signed-in comb-wide admin",
+        "tags": [
+          "net"
+        ],
+        "responses": {
+          "201": {
+            "description": "Token, returned once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDeviceToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetDeviceRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "NetStatus": {
+        "type": "object",
+        "description": "OpenZiti as the managing controller sees it. Holds no secrets.",
+        "properties": {
+          "simulated": {
+            "type": "boolean"
+          },
+          "applier": {
+            "type": "string",
+            "nullable": true,
+            "description": "Server whose controller applies services and policies"
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetControllerSeat"
+            }
+          },
+          "controllers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetController"
+            }
+          },
+          "cluster": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetClusterMember"
+            }
+          },
+          "routers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetRouter"
+            }
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetIdentity"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enrolled_servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "last_apply": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetApplyStatus"
+              }
+            ],
+            "nullable": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "simulated",
+          "seats",
+          "controllers",
+          "cluster",
+          "routers",
+          "identities",
+          "services",
+          "enrolled_servers",
+          "errors"
+        ]
+      },
+      "NetControllerSeat": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "server": {
+            "type": "string"
+          },
+          "node": {
+            "type": "string",
+            "description": "Raft node name"
+          },
+          "host": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cell",
+          "server",
+          "node",
+          "host"
+        ]
+      },
+      "NetController": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "online"
+        ]
+      },
+      "NetClusterMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "leader": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "leader",
+          "connected"
+        ]
+      },
+      "NetRouter": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "enrolled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "online",
+          "enrolled"
+        ]
+      },
+      "NetIdentity": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "enrolled": {
+            "type": "boolean"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "device": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "enrolled",
+          "online",
+          "device"
+        ]
+      },
+      "NetApplyStatus": {
+        "type": "object",
+        "properties": {
+          "at_ms": {
+            "type": "integer"
+          },
+          "changes": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "at_ms",
+          "changes",
+          "errors"
+        ]
+      },
+      "NetTunnel": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "etcd",
+                "postgres_sync",
+                "iggy",
+                "media",
+                "pinned"
+              ]
+            }
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Set by an admin; the controller leaves the tunnel alone"
+          },
+          "set": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "ends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetTunnelEnd"
+            }
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "classes",
+          "pinned",
+          "set",
+          "ends"
+        ]
+      },
+      "NetTunnelEnd": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "reported": {
+            "type": "boolean"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "reported",
+          "healthy",
+          "detail"
+        ]
+      },
+      "NetTunnelClasses": {
+        "type": "object",
+        "properties": {
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "etcd",
+                "postgres_sync",
+                "iggy",
+                "media",
+                "pinned"
+              ]
+            }
+          }
+        },
+        "required": [
+          "classes"
+        ]
+      },
+      "NetDeviceRequest": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Device name, a lowercase id such as laptop"
+          }
+        },
+        "required": [
+          "device"
+        ]
+      },
+      "NetDeviceToken": {
+        "type": "object",
+        "description": "One-time OpenZiti enrolment token for the signed-in admin's device. Shown once; never written to the journal.",
+        "properties": {
+          "identity": {
+            "type": "string"
+          },
+          "jwt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identity",
+          "jwt"
+        ]
+      }
+    }
+  }
+}
