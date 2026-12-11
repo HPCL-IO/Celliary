@@ -202,7 +202,7 @@ Every service below ships with Celliary and is off by default. It runs only in t
 | Relational database | PostgreSQL with Patroni | `[database.<name>]`, `kind = "postgresql"` | One cluster per level per cell, three voters, strict synchronous replication; a dedicated cluster on request. Patroni keeps its leader lock in the cell's etcd; Consul is not used. |
 | Object storage | SeaweedFS, or any S3-compatible storage the admin chooses | `[bucket.<name>]` | A bucket per application. Bundled: copies on two sites. External (Amazon S3, MinIO, a provider's S3): its durability is the provider's; Celliary checks that it answers and shows it in the panel. Chosen per comb or per cell. |
 | Key-value and cache | RIVET | `[cache.<name>]` | One instance per level per cell; a cache, whose data may be lost on restart. |
-| Queue | Apache Iggy | `[queue.<name>]` | A three-replica cluster per level per cell. It holds important data only after it passes the harness failure tests. |
+| Queue | Apache Iggy | `[queue.<name>]` | A three-replica cluster per level per cell. |
 | Secrets | OpenBao | always | In every cell (section 10). |
 
 ### Where an application lives and how it scales

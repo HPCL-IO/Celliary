@@ -1,24 +1,90 @@
-# Celliary
+<p align="center">
+  <img src="crates/celliary-ui/static/favicon.svg" width="88" height="88" alt="Celliary logo">
+</p>
 
-Celliary runs applications on plain servers grouped into cells across the planet. It has no centre and does not use Kubernetes. An operator gives it servers by address and password. Celliary then:
+<h1 align="center">Celliary</h1>
 
-- joins them and places the services;
-- releases new versions without interruption;
-- keeps a signed journal of every change, which works on both sides of a network split;
-- repairs what it can;
-- shows the whole fleet on a world map.
+<p align="center">
+  <strong>Applications on plain servers, in cells across the planet.</strong><br>
+  No centre and no Kubernetes: one Rust binary that keeps working on both sides of a network split.
+</p>
 
-**Status.** Version 1 is complete and is tested as a whole comb of real agents in containers, with the firewall, OpenZiti, WireGuard, OpenBao, etcd, PostgreSQL and GreptimeDB. The [roadmap](docs/operations.md#roadmap) lists what comes next.
+<p align="center">
+  <a href="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml"><img src="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/version-1.0.0-2f57e0" alt="Version 1.0.0"></a>
+  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.96%2B-dea584?logo=rust&logoColor=white" alt="Rust 1.96 or later"></a>
+  <a href="docs/pilot.md"><img src="https://img.shields.io/badge/servers-Debian%2013%20%7C%20Ubuntu%2024.04-1f8fa6" alt="Servers: Debian 13 or Ubuntu 24.04"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="Pull requests welcome"></a>
+</p>
 
-Read more:
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/whitepaper.md">White paper</a> ·
+  <a href="docs/specification.md">Specification</a> ·
+  <a href="docs/operations.md">Operations</a> ·
+  <a href="docs/pilot.md">Pilot runbook</a> ·
+  <a href="docs/operations.md#roadmap">Roadmap</a>
+</p>
 
-- [docs/specification.md](docs/specification.md): what version 1 is.
-- [docs/operations.md](docs/operations.md): how to run it.
-- [docs/pilot.md](docs/pilot.md): the runbook for a first comb on three plain servers and a build server.
-- [docs/whitepaper.md](docs/whitepaper.md): why Celliary is not built on Kubernetes.
-- [docs/concept.md](docs/concept.md): the first write-up of the idea and its vocabulary.
+<p align="center">
+  <img src="docs/images/panel-map.png" alt="The Celliary panel: six cells on a world map with the latency between them, during a network split" width="100%">
+  <br>
+  <sub>The panel's offline demo during a network split: the reachable cells keep full rights, and their changes merge when Singapore reconnects.</sub>
+</p>
 
-## Try it on one machine
+## What it does
+
+An operator gives Celliary servers by address and password. Celliary does the rest.
+
+- **No centre.** Every change is a signed entry in a journal that every server keeps. During a network split both sides keep full rights, and their changes merge when they meet again.
+- **Data has a home.** Each piece of data lives in one home cell near its users. A guardian cell holds the cell's backups, takes it over when the cell is lost, and hands the data back when it returns.
+- **Servers by address and password.** Celliary joins a server over SSH, closes password login and places the services on it.
+- **Releases without interruption.** New versions of an application roll out without downtime and roll back the same way; Celliary upgrades itself in waves.
+- **Services included.** PostgreSQL with Patroni, S3, queues and caches turn on with a couple of lines in an application's manifest. Secrets, certificates, DNS, alerts with on-duty shifts, metrics, logs and traces are part of Celliary.
+- **One map for the fleet.** The panel shows every cell on a world map with its health, latency, releases, costs and traces.
+
+## How it works
+
+A **comb** is one Celliary installation. It is made of **cells**: three sites with a round trip of 5 ms or less between them, which run the stateful services for what the cell hosts. Cells reach each other over OpenZiti, and traffic between them follows measured latency. Every server keeps a copy of the signed **action journal**, and the state of the comb is the replay of that journal, so any voter serves the panel. A **guardian** cell holds the backups of another cell and can take it over.
+
+```mermaid
+flowchart LR
+    subgraph madrid["Cell Madrid"]
+        direction TB
+        ma["Site A"] ~~~ mb["Site B"] ~~~ mc["Site C"]
+    end
+    subgraph frankfurt["Cell Frankfurt"]
+        direction TB
+        fa["Site A"] ~~~ fb["Site B"] ~~~ fc["Site C"]
+    end
+    subgraph virginia["Cell Virginia"]
+        direction TB
+        va["Site A"] ~~~ vb["Site B"] ~~~ vc["Site C"]
+    end
+    madrid <-->|signed journal| frankfurt
+    frankfurt <-->|signed journal| virginia
+    frankfurt -.->|guardian of| madrid
+```
+
+The [specification](docs/specification.md) defines every term, and the [white paper](docs/whitepaper.md) explains why Celliary is built this way rather than on Kubernetes.
+
+## Built on proven tools
+
+Celliary is the layer that ties these tools together. It runs them as they are released.
+
+| Area | Tools |
+|---|---|
+| Network | OpenZiti, WireGuard, Envoy, nftables |
+| Containers | Podman with Quadlet |
+| Data | PostgreSQL with Patroni and pgBackRest, etcd, SeaweedFS (S3), Apache Iggy, RIVET |
+| Secrets and edge | OpenBao, ACME certificates, Hickory DNS |
+| Observability | GreptimeDB, OpenTelemetry, Grafana |
+| Base system | Ansible, chrony, systemd |
+
+## Quick start
+
+You need Rust 1.96 or later. The panel build also uses npm and curl.
 
 ```sh
 cargo build --release
@@ -41,6 +107,19 @@ podman compose up -d
 celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/celliary-ui/dist
 ```
 
+For a comb on real servers, follow the [pilot runbook](docs/pilot.md).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [White paper](docs/whitepaper.md) | Why Celliary exists, and why it is not built on Kubernetes. |
+| [Specification](docs/specification.md) | What version 1 is: the rules of the design. |
+| [Operations](docs/operations.md) | Creating a comb, adding servers, deploying applications and watching them; the roadmap. |
+| [Pilot runbook](docs/pilot.md) | A first comb on three plain servers and a build server. |
+| [Concept](docs/concept.md) | The first write-up of the idea and its vocabulary. |
+| Blocks | [Network](docs/net.md) · [Secrets](docs/secrets.md) · [Services](docs/services.md) · [SDK](docs/sdk.md) · [Access](docs/access.md) · [Operations duties](docs/ops.md) |
+
 ## Commands
 
 | Command | Does |
@@ -55,6 +134,9 @@ celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/cell
 | `celliary demo` | A local comb for trying Celliary. |
 
 ## Repository
+
+<details>
+<summary>Seventeen crates in one Cargo workspace</summary>
 
 | Crate | Holds |
 |---|---|
@@ -76,11 +158,17 @@ celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/cell
 | `celliary-harness` | A simulated comb in one process, for scenario tests; `deploy/harness` runs real agents in containers. |
 | `celliary` | The binary. |
 
+</details>
+
 ```sh
 cargo test --workspace --no-fail-fast
 ```
 
-Tests that need GreptimeDB, Envoy, Podman or another real tool are marked `ignore`. [docs/operations.md](docs/operations.md#checks-against-real-tools) says how to run them. [CONTRIBUTING.md](CONTRIBUTING.md) lists every check a change must pass.
+Tests that need GreptimeDB, Envoy, Podman or another real tool are marked `ignore`. [docs/operations.md](docs/operations.md#checks-against-real-tools) says how to run them, and [deploy/harness](deploy/harness/README.md) runs a whole comb of real agents in containers. [CONTRIBUTING.md](CONTRIBUTING.md) lists every check a change must pass.
+
+## Status
+
+Version 1 is complete and is tested as a whole comb of real agents in containers, with the firewall, OpenZiti, WireGuard, OpenBao, etcd, PostgreSQL and GreptimeDB. The [roadmap](docs/operations.md#roadmap) lists what comes next.
 
 ## Contributing and security
 
