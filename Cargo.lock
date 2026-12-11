@@ -628,7 +628,7 @@ dependencies = [
  "celliary-services",
  "celliary-trust",
  "clap",
- "parking_lot",
+ "parking_lot 0.13.0",
  "reqwest",
  "rpassword",
  "russh",
@@ -664,7 +664,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "http-body-util",
- "parking_lot",
+ "parking_lot 0.13.0",
  "reqwest",
  "serde",
  "serde_json",
@@ -687,7 +687,7 @@ dependencies = [
  "base64 0.23.1",
  "celliary-core",
  "celliary-manifest",
- "parking_lot",
+ "parking_lot 0.13.0",
  "reqwest",
  "serde",
  "serde_json",
@@ -702,7 +702,7 @@ version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
- "parking_lot",
+ "parking_lot 0.13.0",
  "rand 0.10.5",
  "serde",
  "serde_json",
@@ -720,7 +720,7 @@ dependencies = [
  "base64 0.23.1",
  "celliary-cell",
  "celliary-core",
- "parking_lot",
+ "parking_lot 0.13.0",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -743,7 +743,7 @@ dependencies = [
  "celliary-sdk",
  "celliary-trust",
  "futures",
- "parking_lot",
+ "parking_lot 0.13.0",
  "serde",
  "serde_json",
  "tokio",
@@ -754,7 +754,7 @@ name = "celliary-journal"
 version = "1.0.0"
 dependencies = [
  "celliary-core",
- "parking_lot",
+ "parking_lot 0.13.0",
  "rand 0.10.5",
  "redb",
  "serde",
@@ -788,7 +788,7 @@ dependencies = [
  "celliary-manifest",
  "chacha20poly1305",
  "getrandom 0.4.4",
- "parking_lot",
+ "parking_lot 0.13.0",
  "reqwest",
  "serde",
  "serde_json",
@@ -832,7 +832,7 @@ dependencies = [
  "hex",
  "hmac",
  "lettre",
- "parking_lot",
+ "parking_lot 0.13.0",
  "rand 0.10.5",
  "rcgen",
  "reqwest",
@@ -859,7 +859,7 @@ dependencies = [
  "celliary-trust",
  "futures",
  "http-body-util",
- "parking_lot",
+ "parking_lot 0.13.0",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -887,7 +887,7 @@ dependencies = [
  "futures",
  "hex",
  "http-body-util",
- "parking_lot",
+ "parking_lot 0.13.0",
  "proptest",
  "redb",
  "reqwest",
@@ -918,7 +918,7 @@ dependencies = [
  "ed25519-dalek",
  "hex",
  "instant-acme",
- "parking_lot",
+ "parking_lot 0.13.0",
  "rand 0.10.5",
  "rcgen",
  "reqwest",
@@ -947,7 +947,7 @@ dependencies = [
  "getrandom 0.4.4",
  "hex",
  "hmac",
- "parking_lot",
+ "parking_lot 0.13.0",
  "rcgen",
  "reqwest",
  "serde",
@@ -2922,6 +2922,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3355,8 +3364,18 @@ version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
 dependencies = [
- "lock_api",
- "parking_lot_core",
+ "lock_api 0.4.14",
+ "parking_lot_core 0.9.12",
+]
+
+[[package]]
+name = "parking_lot"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+dependencies = [
+ "lock_api 0.5.0",
+ "parking_lot_core 0.10.0",
 ]
 
 [[package]]
@@ -3367,7 +3386,19 @@ checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
 dependencies = [
  "cfg-if",
  "libc",
- "redox_syscall",
+ "redox_syscall 0.5.18",
+ "smallvec",
+ "windows-link",
+]
+
+[[package]]
+name = "parking_lot_core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+dependencies = [
+ "libc",
+ "redox_syscall 0.9.5",
  "smallvec",
  "windows-link",
 ]
@@ -3956,6 +3987,15 @@ name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
+dependencies = [
+ "bitflags 2.13.2",
+]
+
+[[package]]
+name = "redox_syscall"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
 ]
@@ -5200,7 +5240,7 @@ dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot",
+ "parking_lot 0.12.5",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
