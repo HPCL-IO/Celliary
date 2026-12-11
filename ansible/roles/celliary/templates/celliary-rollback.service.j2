@@ -1,0 +1,6 @@
+[Unit]
+Description=Restore the previous Celliary binary after the agent failed to start
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/celliary/rollback.sh

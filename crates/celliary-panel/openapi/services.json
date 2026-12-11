@@ -1,0 +1,949 @@
+{
+  "paths": {
+    "/api/v1/services": {
+      "get": {
+        "summary": "Bundled data services: what each server reports and what the services plan wants per cell (etcd, PostgreSQL clusters, local-read replicas, S3, queues, caches, GreptimeDB)",
+        "tags": [
+          "services"
+        ],
+        "parameters": [
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Limit to one cell",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/services/backups": {
+      "get": {
+        "summary": "Backups and restore checks per cell, service and repository, from the journal",
+        "tags": [
+          "services"
+        ],
+        "parameters": [
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Limit to one cell",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackupView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/services/apps/{level}/{app}/connection": {
+      "get": {
+        "summary": "The connection settings each copy of an app receives: environment values and the names of the Podman secrets that carry passwords and keys. Secret values are never returned.",
+        "tags": [
+          "services"
+        ],
+        "parameters": [
+          {
+            "name": "level",
+            "in": "path",
+            "required": true,
+            "description": "Level id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "description": "App id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Limit to one cell",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/services/backups/run": {
+      "post": {
+        "summary": "Run a pgBackRest backup now on the writer of a cell's PostgreSQL clusters; the result arrives as a BackupDone journal entry. Needs the operator or admin role with the cell in scope.",
+        "tags": [
+          "services"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/services/restore-checks/run": {
+      "post": {
+        "summary": "Run a restore check now: restore the latest backup into a scratch container and query every app database; the result arrives as a RestoreChecked journal entry. Needs the operator or admin role with the cell in scope.",
+        "tags": [
+          "services"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ServiceStatus": {
+        "type": "object",
+        "description": "One service as a server reports it",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "For example etcd, postgresql/madrid-prod, s3, queue/prod, cache/prod, greptime"
+          },
+          "kind": {
+            "type": "string",
+            "description": "etcd, postgresql, seaweedfs, s3-external, iggy, rivet or greptimedb"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "healthy",
+          "role",
+          "detail"
+        ]
+      },
+      "ServerServices": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer",
+            "description": "When the server sent its report"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatus"
+            }
+          }
+        },
+        "required": [
+          "server",
+          "cell",
+          "at_ms",
+          "services"
+        ]
+      },
+      "ServicesOverview": {
+        "type": "object",
+        "properties": {
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServerServices"
+            },
+            "description": "Reports of the servers of every reachable cell"
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ServicesPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when this panel cannot reach its server's duties"
+          },
+          "unreachable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Cells whose reports could not be read now"
+          }
+        },
+        "required": [
+          "servers",
+          "plan"
+        ]
+      },
+      "ServicesPlan": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CellServices"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Manifests or settings the plan could not use"
+          },
+          "rivet_available": {
+            "type": "boolean",
+            "description": "False when no RIVET image is configured; caches are then reported as not available"
+          }
+        },
+        "required": [
+          "cells",
+          "errors",
+          "rivet_available"
+        ]
+      },
+      "CellServices": {
+        "type": "object",
+        "description": "What the services plan wants in one cell",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "etcd": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Voters that run etcd"
+          },
+          "postgres": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PgClusterPlan"
+            }
+          },
+          "remote_replicas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Asynchronous local-read replicas of clusters served by other cells"
+          },
+          "s3": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "caches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "greptime": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "live": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ServiceStatus"
+              }
+            },
+            "description": "Service reports by server"
+          }
+        },
+        "required": [
+          "cell",
+          "postgres",
+          "remote_replicas",
+          "queues",
+          "caches",
+          "live"
+        ]
+      },
+      "PgClusterPlan": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "The cell whose data this is"
+          },
+          "level": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string",
+            "description": "The cell that runs this cluster"
+          },
+          "scope": {
+            "type": "string",
+            "description": "Patroni scope, cell-level"
+          },
+          "kind": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "role": {
+            "description": "primary, restore, standby (following a cell) or retire (handing back to a cell)"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "databases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "followers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "level",
+          "host",
+          "scope",
+          "role",
+          "members"
+        ],
+        "additionalProperties": true
+      },
+      "BackupRecord": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "description": "postgresql/<level>, s3 or logs"
+          },
+          "repo": {
+            "type": "string",
+            "description": "Guardian cell or extra-<name>"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "diff",
+              "incr",
+              "sync"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Hlc"
+          }
+        },
+        "required": [
+          "cell",
+          "service",
+          "repo",
+          "kind",
+          "ok",
+          "size_bytes",
+          "duration_ms",
+          "detail",
+          "at"
+        ]
+      },
+      "RestoreRecord": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Hlc"
+          }
+        },
+        "required": [
+          "cell",
+          "service",
+          "repo",
+          "ok",
+          "duration_ms",
+          "detail",
+          "at"
+        ]
+      },
+      "BackupView": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "last": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BackupRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_ok": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BackupRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restore_check": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RestoreRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cell",
+          "service",
+          "repo"
+        ]
+      },
+      "ConnectionEnv": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      },
+      "ConnectionSecret": {
+        "type": "object",
+        "description": "A value the container gets from a Podman secret; the value itself is never shown",
+        "properties": {
+          "env": {
+            "type": "string",
+            "description": "Environment variable inside the container"
+          },
+          "podman_secret": {
+            "type": "string"
+          },
+          "store_path": {
+            "type": "string",
+            "description": "Path in the secret store"
+          }
+        },
+        "required": [
+          "env",
+          "podman_secret",
+          "store_path"
+        ]
+      },
+      "ConnectionCopy": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "env": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionEnv"
+            }
+          },
+          "secrets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionSecret"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "cell",
+          "env",
+          "secrets",
+          "notes"
+        ]
+      },
+      "AppConnection": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectionCopy"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "app",
+          "copies"
+        ]
+      },
+      "RunRequest": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string",
+            "description": "The cell whose PostgreSQL writer runs the job"
+          },
+          "scope": {
+            "type": "string",
+            "description": "Only this Patroni scope, for example madrid-prod"
+          },
+          "repo": {
+            "type": "string",
+            "description": "Only this repository"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "diff",
+              "incr"
+            ],
+            "description": "Backups only; full when left out"
+          }
+        },
+        "required": [
+          "cell"
+        ]
+      },
+      "RunAccepted": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Scopes whose writer took the job"
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      }
+    }
+  }
+}

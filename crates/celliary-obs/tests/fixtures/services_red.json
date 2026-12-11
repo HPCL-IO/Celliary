@@ -1,0 +1,25 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "service_name", "data_type": "String" },
+            { "name": "requests", "data_type": "Int64" },
+            { "name": "errors", "data_type": "Int64" },
+            { "name": "p50_ms", "data_type": "Float64" },
+            { "name": "p95_ms", "data_type": "Float64" },
+            { "name": "p99_ms", "data_type": "Float64" }
+          ]
+        },
+        "rows": [
+          ["chat-api", 72000, 360, 12.4, 48.9, 120.3],
+          ["auth", 3600, 0, 3.1, 7.8, 15.2],
+          [null, 12, 12, null, null, null]
+        ],
+        "total_rows": 3
+      }
+    }
+  ],
+  "execution_time_ms": 14
+}

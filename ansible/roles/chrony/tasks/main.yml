@@ -1,0 +1,32 @@
+- name: Keep the chrony drop-in folder
+  ansible.builtin.file:
+    path: /etc/chrony/conf.d
+    state: directory
+    mode: "0755"
+
+- name: Let chrony step a wrong clock at start and keep the hardware clock in sync
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/celliary-base.conf
+    mode: "0644"
+    content: |
+      makestep 1.0 3
+      rtcsync
+  notify: Restart chrony
+
+- name: Make sure chrony reads the drop-in folder
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    line: confdir /etc/chrony/conf.d
+    state: present
+  notify: Restart chrony
+
+- name: Check the chrony configuration
+  ansible.builtin.command: chronyd -p
+  changed_when: false
+
+- name: Run chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+  when: celliary_systemd | bool and not celliary_container | bool

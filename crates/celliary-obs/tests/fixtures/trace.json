@@ -1,0 +1,30 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "span_id", "data_type": "String" },
+            { "name": "parent_span_id", "data_type": "String" },
+            { "name": "service_name", "data_type": "String" },
+            { "name": "span_name", "data_type": "String" },
+            { "name": "span_kind", "data_type": "String" },
+            { "name": "timestamp", "data_type": "TimestampNanosecond" },
+            { "name": "duration_nano", "data_type": "Int64" },
+            { "name": "span_status_code", "data_type": "String" },
+            { "name": "span_status_message", "data_type": "String" },
+            { "name": "span_attributes", "data_type": "Json" }
+          ]
+        },
+        "rows": [
+          ["b7ad6b7169203331", "", "gateway", "POST /v1/messages", "SPAN_KIND_SERVER", 1765324800000000000, 42000000, "STATUS_CODE_ERROR", "upstream failed", {"http.request.method": "POST", "http.response.status_code": 502}],
+          ["c8be7c8270314442", "b7ad6b7169203331", "gateway", "chat-api send", "SPAN_KIND_CLIENT", 1765324800001000000, 40000000, "STATUS_CODE_UNSET", "", null],
+          ["d9cf8d9381425553", "c8be7c8270314442", "chat-api", "SendMessage", "SPAN_KIND_SERVER", 1765324800002500000, 37500000, "STATUS_CODE_ERROR", "deadline exceeded", "{\"rpc.system\":\"grpc\"}"],
+          ["e0d09e0492536664", "d9cf8d9381425553", "chat-api", "INSERT messages", "SPAN_KIND_CLIENT", 1765324800003000000, 2000000, "STATUS_CODE_OK", "", {"db.system": "postgresql"}]
+        ],
+        "total_rows": 4
+      }
+    }
+  ],
+  "execution_time_ms": 31
+}

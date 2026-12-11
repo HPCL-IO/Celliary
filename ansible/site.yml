@@ -1,0 +1,47 @@
+- name: Celliary base system
+  hosts: all
+  gather_facts: true
+  vars:
+    celliary_binary: /usr/local/bin/celliary
+    celliary_unit: celliary-agent.service
+    celliary_data_dir: /var/lib/celliary
+    celliary_rollback_after: 3
+    celliary_check_os: true
+    celliary_packages:
+      - podman
+      - nftables
+      - chrony
+      - wireguard-tools
+      - unattended-upgrades
+      - ca-certificates
+    celliary_journald_max_use: 2G
+    celliary_journald_keep_free: 4G
+    celliary_journald_retention: 1month
+    celliary_ssh_max_auth_tries: 3
+  pre_tasks:
+    - name: Check the operating system
+      ansible.builtin.assert:
+        that:
+          - >-
+            (ansible_distribution == 'Debian' and ansible_distribution_major_version == '13')
+            or (ansible_distribution == 'Ubuntu' and ansible_distribution_version == '24.04')
+        fail_msg: >-
+          Celliary supports Debian 13 and Ubuntu 24.04; this server runs
+          {{ ansible_distribution }} {{ ansible_distribution_version }}.
+        quiet: true
+      when: celliary_check_os | bool
+
+    - name: Note how the server runs
+      ansible.builtin.set_fact:
+        celliary_systemd: "{{ ansible_service_mgr == 'systemd' }}"
+        celliary_container: >-
+          {{ ansible_virtualization_role | default('') == 'guest'
+             and ansible_virtualization_type | default('') in ['container', 'docker', 'podman', 'lxc', 'systemd-nspawn'] }}
+  roles:
+    - base
+    - chrony
+    - ssh
+    - sysctl
+    - journald
+    - updates
+    - celliary

@@ -1,0 +1,124 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/celliary-core",
+    "crates/celliary-journal",
+    "crates/celliary-trust",
+    "crates/celliary-manifest",
+    "crates/celliary-net",
+    "crates/celliary-obs",
+    "crates/celliary-agent",
+    "crates/celliary-cell",
+    "crates/celliary-sdk",
+    "crates/celliary-duty",
+    "crates/celliary-secrets",
+    "crates/celliary-services",
+    "crates/celliary-ops",
+    "crates/celliary-panel",
+    "crates/celliary-ui",
+    "crates/celliary",
+    "crates/celliary-harness",
+]
+default-members = [
+    "crates/celliary-core",
+    "crates/celliary-journal",
+    "crates/celliary-trust",
+    "crates/celliary-manifest",
+    "crates/celliary-net",
+    "crates/celliary-obs",
+    "crates/celliary-agent",
+    "crates/celliary-cell",
+    "crates/celliary-sdk",
+    "crates/celliary-duty",
+    "crates/celliary-secrets",
+    "crates/celliary-services",
+    "crates/celliary-ops",
+    "crates/celliary-panel",
+    "crates/celliary",
+    "crates/celliary-harness",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.96"
+license = "Apache-2.0"
+authors = ["The Celliary Authors"]
+repository = "https://github.com/HPCL-IO/Celliary"
+publish = false
+
+[workspace.dependencies]
+celliary-core = { path = "crates/celliary-core" }
+celliary-journal = { path = "crates/celliary-journal" }
+celliary-trust = { path = "crates/celliary-trust" }
+celliary-manifest = { path = "crates/celliary-manifest" }
+celliary-net = { path = "crates/celliary-net" }
+celliary-obs = { path = "crates/celliary-obs" }
+celliary-agent = { path = "crates/celliary-agent" }
+celliary-cell = { path = "crates/celliary-cell" }
+celliary-sdk = { path = "crates/celliary-sdk" }
+celliary-duty = { path = "crates/celliary-duty" }
+celliary-secrets = { path = "crates/celliary-secrets" }
+celliary-services = { path = "crates/celliary-services" }
+celliary-ops = { path = "crates/celliary-ops" }
+celliary-panel = { path = "crates/celliary-panel" }
+
+tokio = { version = "1.54", features = ["full"] }
+tokio-util = "0.7"
+futures = "0.3"
+bytes = "1"
+async-trait = "0.1"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
+toml = "1"
+thiserror = "2"
+anyhow = "1"
+clap = { version = "4.6", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+uuid = { version = "1.29", features = ["v4", "v7", "serde"] }
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
+axum = { version = "0.8.9", features = ["ws"] }
+tower = "0.5"
+tower-http = { version = "0.7", features = ["fs", "trace"] }
+hyper = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
+rand = "0.10"
+getrandom = "0.4"
+argon2 = "0.5"
+chacha20poly1305 = "0.11"
+sha2 = "0.11"
+sha1 = "0.11"
+hmac = "0.13"
+blake3 = "1.8"
+base64 = "0.23"
+hex = "0.4"
+data-encoding = "2"
+zeroize = "1"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.redb]
+opt-level = 2

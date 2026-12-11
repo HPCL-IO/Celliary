@@ -1,0 +1,21 @@
+ARG PG_IMAGE=docker.io/library/postgres:19.0-trixie
+FROM ${PG_IMAGE}
+
+ARG APT_FORCE_IPV4=false
+
+RUN set -eux; \
+    if [ "$APT_FORCE_IPV4" = "true" ]; then printf 'Acquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/99-force-ipv4; fi; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      patroni pgbackrest python3-etcd python3-psycopg2 ca-certificates curl; \
+    rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99-force-ipv4; \
+    mkdir -p /var/lib/postgresql/data /var/run/postgresql /var/log/pgbackrest /var/spool/pgbackrest \
+      /tmp/pgbackrest /etc/patroni /etc/pgbackrest /etc/celliary; \
+    chown -R postgres:postgres /var/lib/postgresql /var/run/postgresql /var/log/pgbackrest \
+      /var/spool/pgbackrest /tmp/pgbackrest /etc/patroni /etc/pgbackrest /etc/celliary; \
+    chmod 0700 /var/lib/postgresql/data; \
+    patroni --version; pgbackrest version
+
+USER postgres
+ENTRYPOINT ["/usr/bin/patroni"]
+CMD ["/etc/patroni/patroni.yml"]

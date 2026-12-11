@@ -1,0 +1,24 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "caller", "data_type": "String" },
+            { "name": "callee", "data_type": "String" },
+            { "name": "calls", "data_type": "Int64" },
+            { "name": "errors", "data_type": "Int64" },
+            { "name": "p95_ms", "data_type": "Float64" }
+          ]
+        },
+        "rows": [
+          ["gateway", "chat-api", 54000, 120, 51.2],
+          ["chat-api", "auth", 3600, 0, 8.4],
+          ["chat-api", "postgres", 140000, 7, 4.9]
+        ],
+        "total_rows": 3
+      }
+    }
+  ],
+  "execution_time_ms": 230
+}

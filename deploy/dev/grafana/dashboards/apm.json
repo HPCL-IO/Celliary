@@ -1,0 +1,226 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT time_window AS ts, service_name, sum(requests) / 60.0 AS rps\nFROM celliary_span_red_1m\nWHERE $__timeFilter(time_window) AND span_kind IN ('SPAN_KIND_SERVER', 'SPAN_KIND_CONSUMER')\nGROUP BY ts, service_name\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Requests per second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT time_window AS ts, service_name, sum(errors) * 1.0 / NULLIF(sum(requests), 0) AS error_rate\nFROM celliary_span_red_1m\nWHERE $__timeFilter(time_window) AND span_kind IN ('SPAN_KIND_SERVER', 'SPAN_KIND_CONSUMER')\nGROUP BY ts, service_name\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Error rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT time_window AS ts, service_name, uddsketch_calc(0.95, uddsketch_merge(1024, 0.01, latency_sketch)) AS p95\nFROM celliary_span_red_1m\nWHERE $__timeFilter(time_window) AND span_kind IN ('SPAN_KIND_SERVER', 'SPAN_KIND_CONSUMER')\nGROUP BY ts, service_name\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Latency p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 4,
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT service_name, sum(requests) AS requests, sum(errors) AS errors,\n  sum(errors) * 1.0 / NULLIF(sum(requests), 0) AS error_rate,\n  uddsketch_calc(0.5, uddsketch_merge(1024, 0.01, latency_sketch)) AS p50_ms, uddsketch_calc(0.95, uddsketch_merge(1024, 0.01, latency_sketch)) AS p95_ms, uddsketch_calc(0.99, uddsketch_merge(1024, 0.01, latency_sketch)) AS p99_ms\nFROM celliary_span_red_1m\nWHERE $__timeFilter(time_window) AND span_kind IN ('SPAN_KIND_SERVER', 'SPAN_KIND_CONSUMER')\nGROUP BY service_name\nORDER BY requests DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Services",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "enableLogDetails": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 2,
+          "rawSql": "SELECT greptime_timestamp AS \"timestamp\", severity AS level, message AS body,\n  cell, server, app, component, trace_id\nFROM celliary_logs\nWHERE $__timeFilter(greptime_timestamp) AND severity IN ('error', 'fatal')\nORDER BY greptime_timestamp DESC\nLIMIT 500",
+          "refId": "A"
+        }
+      ],
+      "title": "Error logs",
+      "type": "logs"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "celliary"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "title": "Celliary: services",
+  "uid": "celliary-apm",
+  "version": 1
+}

@@ -1,0 +1,25 @@
+{
+  "output": [
+    {
+      "records": {
+        "schema": {
+          "column_schemas": [
+            { "name": "trace_id", "data_type": "String" },
+            { "name": "span_id", "data_type": "String" },
+            { "name": "service_name", "data_type": "String" },
+            { "name": "span_name", "data_type": "String" },
+            { "name": "timestamp", "data_type": "TimestampNanosecond" },
+            { "name": "duration_nano", "data_type": "Int64" },
+            { "name": "span_status_code", "data_type": "String" }
+          ]
+        },
+        "rows": [
+          ["5b8efff798038103d269b633813fc60c", "eee19b7ec3c1b174", "chat-api", "SendMessage", 1765324800000000000, 2350000000, "STATUS_CODE_ERROR"],
+          ["0af7651916cd43dd8448eb211c80319c", "b7ad6b7169203331", "chat-api", "SendMessage", 1765324740000000000, 980000000, "STATUS_CODE_UNSET"]
+        ],
+        "total_rows": 2
+      }
+    }
+  ],
+  "execution_time_ms": 18
+}

@@ -1,0 +1,723 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Celliary agent API",
+    "version": "1.0.0",
+    "description": "Calls between the agents of a comb. Every call except health and this document is signed by the calling server's node key and checked against the journal."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/agent/v1/health": {
+      "get": {
+        "summary": "Liveness of this agent",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "Agent is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/sync": {
+      "post": {
+        "summary": "Exchange journal entries by version vectors",
+        "tags": [
+          "node"
+        ],
+        "parameters": [
+          {
+            "name": "x-celliary-from",
+            "in": "header",
+            "required": true,
+            "description": "Id of the calling server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-at",
+            "in": "header",
+            "required": true,
+            "description": "Time of the call in ms since the epoch, within two minutes of ours",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-sig",
+            "in": "header",
+            "required": true,
+            "description": "Ed25519 signature by the caller's node key of: celliary-node-v1, the caller, the time, the path and the SHA-256 of the body, one per line",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/report": {
+      "post": {
+        "summary": "Push this server's latest report to a voter of its cell",
+        "tags": [
+          "node"
+        ],
+        "parameters": [
+          {
+            "name": "x-celliary-from",
+            "in": "header",
+            "required": true,
+            "description": "Id of the calling server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-at",
+            "in": "header",
+            "required": true,
+            "description": "Time of the call in ms since the epoch, within two minutes of ours",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-sig",
+            "in": "header",
+            "required": true,
+            "description": "Ed25519 signature by the caller's node key of: celliary-node-v1, the caller, the time, the path and the SHA-256 of the body, one per line",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/reports": {
+      "post": {
+        "summary": "Latest reports a voter holds for a cell",
+        "tags": [
+          "node"
+        ],
+        "parameters": [
+          {
+            "name": "x-celliary-from",
+            "in": "header",
+            "required": true,
+            "description": "Id of the calling server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-at",
+            "in": "header",
+            "required": true,
+            "description": "Time of the call in ms since the epoch, within two minutes of ours",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-sig",
+            "in": "header",
+            "required": true,
+            "description": "Ed25519 signature by the caller's node key of: celliary-node-v1, the caller, the time, the path and the SHA-256 of the body, one per line",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cell": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cell"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/ServerReport"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/ping": {
+      "post": {
+        "summary": "Round trip and clock comparison",
+        "tags": [
+          "node"
+        ],
+        "parameters": [
+          {
+            "name": "x-celliary-from",
+            "in": "header",
+            "required": true,
+            "description": "Id of the calling server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-at",
+            "in": "header",
+            "required": true,
+            "description": "Time of the call in ms since the epoch, within two minutes of ours",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-sig",
+            "in": "header",
+            "required": true,
+            "description": "Ed25519 signature by the caller's node key of: celliary-node-v1, the caller, the time, the path and the SHA-256 of the body, one per line",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pong"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/duty": {
+      "post": {
+        "summary": "Call a duty of this server: OpenBao shares, OpenZiti enrolment, backups and the other parts that run on servers",
+        "tags": [
+          "node"
+        ],
+        "parameters": [
+          {
+            "name": "x-celliary-from",
+            "in": "header",
+            "required": true,
+            "description": "Id of the calling server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-at",
+            "in": "header",
+            "required": true,
+            "description": "Time of the call in ms since the epoch, within two minutes of ours",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-celliary-sig",
+            "in": "header",
+            "required": true,
+            "description": "Ed25519 signature by the caller's node key of: celliary-node-v1, the caller, the time, the path and the SHA-256 of the body, one per line",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DutyCall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the duty answered, as JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such duty or call"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "clock": {
+            "type": "object"
+          },
+          "controller": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "server",
+          "cell"
+        ]
+      },
+      "Entry": {
+        "type": "object",
+        "description": "A signed journal entry, as in the panel API.",
+        "additionalProperties": true
+      },
+      "SyncRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "vv": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Highest sequence held per origin server"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "cell",
+          "vv",
+          "entries"
+        ]
+      },
+      "SyncResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "vv": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Highest sequence held per origin server"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "cell",
+          "vv",
+          "entries",
+          "more"
+        ]
+      },
+      "ServerReport": {
+        "type": "object",
+        "description": "Observation, network, peers seen, round trips, clock, instances, top processes and recent errors of one server.",
+        "required": [
+          "server",
+          "cell",
+          "at_ms"
+        ],
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "at_ms": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Pong": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "wall_ms": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "server",
+          "cell",
+          "wall_ms",
+          "version",
+          "entries"
+        ]
+      },
+      "DutyCall": {
+        "type": "object",
+        "required": [
+          "duty",
+          "call",
+          "body"
+        ],
+        "properties": {
+          "duty": {
+            "type": "string",
+            "description": "Name of the duty, such as vault or ziti"
+          },
+          "call": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "format": "byte",
+            "description": "Bytes of the request in base64, usually JSON"
+          }
+        }
+      }
+    }
+  }
+}

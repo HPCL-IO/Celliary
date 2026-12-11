@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151b" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Celliary panel">
+<title>Celliary</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css?v=__V__">
+<link rel="stylesheet" href="app.css?v=__V__">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("celliary.theme"); } catch (e) {}
+  var dark = t === "dark" || (t !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
+</head>
+<body>
+<div id="boot" class="boot" role="status" aria-label="Loading the panel">
+<svg class="icon" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true" style="color:var(--accent);opacity:.7"><path d="M12 2.5 20.5 7.25v9.5L12 21.5 3.5 16.75v-9.5z"/></svg>
+<noscript><p>The Celliary panel needs JavaScript and WebAssembly.</p></noscript>
+</div>
+<script type="module">
+import init from "./celliary_ui.js?v=__V__";
+init({ module_or_path: "./celliary_ui_bg.wasm?v=__V__" }).catch(function (e) {
+  var b = document.getElementById("boot");
+  if (b) b.innerHTML = "<p>The panel could not start. Reload the page, or use a current browser.</p>";
+  console.error(e);
+});
+</script>
+</body>
+</html>

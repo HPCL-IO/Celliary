@@ -1,0 +1,31 @@
+name: celliary-dev
+
+services:
+  greptimedb:
+    image: docker.io/greptime/greptimedb:v1.3.2
+    command:
+      - standalone
+      - start
+      - --data-home=/greptimedb_data
+      - --http-addr=0.0.0.0:4000
+      - --rpc-bind-addr=0.0.0.0:4001
+      - --mysql-addr=0.0.0.0:4002
+      - --postgres-addr=0.0.0.0:4003
+    ports:
+      - "127.0.0.1:14000:4000"
+    volumes:
+      - greptime-data:/greptimedb_data
+
+  grafana:
+    image: docker.io/grafana/grafana:13.4.0
+    environment:
+      GF_PLUGINS_PREINSTALL_SYNC: info8fcc-greptimedb-datasource@3.1.0@https://github.com/GreptimeTeam/greptimedb-grafana-datasource/releases/download/v3.1.0/info8fcc-greptimedb-datasource.zip
+    ports:
+      - "127.0.0.1:13300:3000"
+    volumes:
+      - ./grafana:/etc/grafana/provisioning:ro
+    depends_on:
+      - greptimedb
+
+volumes:
+  greptime-data:

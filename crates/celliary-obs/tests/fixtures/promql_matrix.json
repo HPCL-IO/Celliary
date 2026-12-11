@@ -1,0 +1,16 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": { "__name__": "celliary_node", "cell": "madrid", "server": "mad-a-1" },
+        "values": [[1765324800, "12.5"], [1765324860.5, "13"], [1765324920, "NaN"]]
+      },
+      {
+        "metric": { "__name__": "celliary_node", "cell": "paris", "server": "par-a-1" },
+        "values": [[1765324800, "+Inf"]]
+      }
+    ]
+  }
+}

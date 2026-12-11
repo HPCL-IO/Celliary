@@ -1,0 +1,2842 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Celliary panel API",
+    "version": "1.0.0",
+    "description": "The API every voter serves to the panel and the command line. All changes go through POST /api/v1/actions as journal entries."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Liveness of this panel",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "Panel is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/login": {
+      "post": {
+        "summary": "Sign in with password and one-time code",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "description": "Refused with 403 adapter_not_allowed when the comb setting login.adapters does not allow this way of signing in."
+      }
+    },
+    "/api/v1/login/challenge": {
+      "post": {
+        "summary": "Get a challenge to sign with an admin key",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/login/key": {
+      "post": {
+        "summary": "Sign in with a signed challenge",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyLoginRequest"
+              }
+            }
+          }
+        },
+        "description": "Refused with 403 adapter_not_allowed when the comb setting login.adapters does not allow this way of signing in."
+      }
+    },
+    "/api/v1/logout": {
+      "post": {
+        "summary": "End this session",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended"
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "summary": "The signed-in admin",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "summary": "Everything the map needs",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/state": {
+      "get": {
+        "summary": "The replayed state of the comb",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "State",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CombState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/cells/{cell}": {
+      "get": {
+        "summary": "One cell with its servers and live data",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Cell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CellDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cell",
+            "in": "path",
+            "required": true,
+            "description": "Cell id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/servers/{server}": {
+      "get": {
+        "summary": "One server with its live report",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "server",
+            "in": "path",
+            "required": true,
+            "description": "Server id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/journal": {
+      "get": {
+        "summary": "A page of the action journal, newest first",
+        "tags": [
+          "journal"
+        ],
+        "responses": {
+          "200": {
+            "description": "Entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "At most this many entries, 1 to 500",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Only this action kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Only entries of this cell",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "description": "Only actions of this admin",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/conflicts": {
+      "get": {
+        "summary": "Conflicts the merge resolved",
+        "tags": [
+          "journal"
+        ],
+        "responses": {
+          "200": {
+            "description": "Conflicts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Conflict"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/actions/preview": {
+      "post": {
+        "summary": "What an action would do, before it is confirmed",
+        "tags": [
+          "actions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/actions": {
+      "post": {
+        "summary": "Perform an action: write it to the journal",
+        "tags": [
+          "actions"
+        ],
+        "responses": {
+          "201": {
+            "description": "Written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "summary": "Live updates as server-sent events; the token may be passed as ?token=",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Event stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "description": "Session token, for clients that cannot set headers",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "A version event follows every change of the journal. Its data is a Change: the entry kinds, the keys they touch, the cells and servers they name; full is true when the change cannot be described (more than 500 entries, or a merge), and the client should refetch everything. A tick event with { version, now_ms } follows every two quiet seconds."
+      }
+    },
+    "/api/v1/latency": {
+      "get": {
+        "summary": "Measured round trips between cells and servers",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Latency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Latency"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/costs": {
+      "get": {
+        "summary": "Monthly cost by cell and level",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Costs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/placement": {
+      "get": {
+        "summary": "Where every component copy runs",
+        "tags": [
+          "comb"
+        ],
+        "responses": {
+          "200": {
+            "description": "Placement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Placement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Only this cell",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/manifests/validate": {
+      "post": {
+        "summary": "Read and check a manifest, docker-compose file or Quadlet file",
+        "tags": [
+          "apps"
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/apm/services": {
+      "get": {
+        "summary": "Requests, errors and latency per service",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Time window such as 15m, 1h or 24h",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/apm/map": {
+      "get": {
+        "summary": "Calls between services",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service map",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Time window such as 15m, 1h or 24h",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/apm/traces/{trace}": {
+      "get": {
+        "summary": "All spans of one trace",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Trace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trace",
+            "in": "path",
+            "required": true,
+            "description": "Trace id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/apm/slow": {
+      "get": {
+        "summary": "Slowest traces, of one service or of all",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Traces",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service",
+            "in": "query",
+            "required": true,
+            "description": "Service name",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Time window such as 15m, 1h or 24h",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/apm/errors": {
+      "get": {
+        "summary": "Recent errors",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Time window such as 15m, 1h or 24h",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "required": false,
+            "description": "Only this service",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/logs": {
+      "get": {
+        "summary": "Search logs in every cell",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Words to find",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cell",
+            "in": "query",
+            "required": false,
+            "description": "Cell",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "server",
+            "in": "query",
+            "required": false,
+            "description": "Server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "description": "Level",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "in": "query",
+            "required": false,
+            "description": "Application",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "description": "Severity",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Window such as 1h",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/metrics/node": {
+      "get": {
+        "summary": "A metric of one server over time",
+        "tags": [
+          "observability"
+        ],
+        "responses": {
+          "200": {
+            "description": "Series",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "Server",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "Which metric to draw",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cpu",
+                "memory",
+                "disk",
+                "net_in",
+                "net_out",
+                "load"
+              ],
+              "default": "cpu"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Time window such as 15m, 1h or 24h",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "description": "Step such as 1m",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "now_ms": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "version",
+          "now_ms"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "otp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin",
+          "password"
+        ]
+      },
+      "ChallengeRequest": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin"
+        ]
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "nonce": {
+            "type": "string"
+          },
+          "expires_ms": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce",
+          "expires_ms",
+          "message"
+        ]
+      },
+      "KeyLoginRequest": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin",
+          "nonce",
+          "signature"
+        ]
+      },
+      "Admin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "scope": {
+            "type": "object"
+          },
+          "public_key": {
+            "type": "string"
+          },
+          "adapters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "granted": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "revoked": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "password_phc": {
+            "type": "string"
+          },
+          "totp_sealed": {
+            "type": "string"
+          },
+          "credentials_at": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "passkeys": {
+            "type": "object",
+            "description": "Passkeys and hardware keys by credential id; the stored credential is not shown",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "credential": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "added": {
+                  "$ref": "#/components/schemas/Hlc"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "scope"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expires_ms": {
+            "type": "integer"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/Admin"
+          }
+        },
+        "required": [
+          "token",
+          "expires_ms",
+          "admin"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/Admin"
+          },
+          "server": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin"
+        ]
+      },
+      "Hlc": {
+        "type": "object",
+        "properties": {
+          "wall_ms": {
+            "type": "integer"
+          },
+          "counter": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wall_ms",
+          "counter"
+        ]
+      },
+      "Reason": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "Site": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "geo": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "cell",
+          "name",
+          "city",
+          "geo"
+        ]
+      },
+      "Guardian": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "cold"
+            ]
+          }
+        },
+        "required": [
+          "cell",
+          "mode"
+        ]
+      },
+      "CellCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "geo": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "danger",
+              "outage"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            }
+          },
+          "capacity_percent": {
+            "type": "integer"
+          },
+          "servers_up": {
+            "type": "integer"
+          },
+          "servers_total": {
+            "type": "integer"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            }
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Guardian"
+            }
+          },
+          "quarantined": {
+            "type": "string"
+          },
+          "served_by": {
+            "type": "string"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "geo"
+        ]
+      },
+      "SplitView": {
+        "type": "object",
+        "properties": {
+          "split": {
+            "type": "boolean"
+          },
+          "reachable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unreachable": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "type": "string"
+                },
+                "since_ms": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "cell"
+              ]
+            }
+          }
+        },
+        "required": [
+          "split",
+          "reachable",
+          "unreachable"
+        ]
+      },
+      "Alert": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "raised": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "resolved": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "server": {
+            "type": "string",
+            "description": "The server the alert is about, when it is about one"
+          },
+          "acked": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "string"
+              },
+              "at": {
+                "$ref": "#/components/schemas/Hlc"
+              }
+            }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string"
+                },
+                "ok": {
+                  "type": "boolean"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "at": {
+                  "$ref": "#/components/schemas/Hlc"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "severity",
+          "key",
+          "text",
+          "raised"
+        ]
+      },
+      "Line": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "rtt_ms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "rtt_ms"
+        ]
+      },
+      "Money": {
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cents",
+          "currency"
+        ]
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "now_ms": {
+            "type": "integer"
+          },
+          "comb": {
+            "type": "object"
+          },
+          "me": {
+            "type": "object",
+            "properties": {
+              "server": {
+                "type": "string"
+              },
+              "cell": {
+                "type": "string"
+              }
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CellCard"
+            }
+          },
+          "split": {
+            "$ref": "#/components/schemas/SplitView"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            }
+          },
+          "journal": {
+            "type": "object",
+            "properties": {
+              "entries": {
+                "type": "integer"
+              },
+              "uncommitted": {
+                "type": "integer"
+              },
+              "parked": {
+                "type": "integer"
+              },
+              "conflicts": {
+                "type": "integer"
+              },
+              "rejected": {
+                "type": "integer"
+              },
+              "version": {
+                "type": "integer"
+              }
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "servers": {
+            "type": "integer"
+          },
+          "levels": {
+            "type": "integer"
+          },
+          "apps": {
+            "type": "integer"
+          },
+          "monthly_cost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            }
+          }
+        },
+        "required": [
+          "now_ms",
+          "cells",
+          "split",
+          "alerts",
+          "journal"
+        ]
+      },
+      "CombState": {
+        "type": "object",
+        "description": "The full replayed state: comb, cells, sites, servers, levels, apps, releases, ports, admins (secrets masked), costs, dns, certs, alerts, drills, takeovers, units, names, settings, scales, rotations, notes, conflicts, rejected, vv, applied, last.",
+        "additionalProperties": true
+      },
+      "Server": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "voter",
+                "worker",
+                "entry",
+                "spare"
+              ]
+            }
+          },
+          "public_key": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string"
+          },
+          "cpu": {
+            "type": "integer"
+          },
+          "memory_mb": {
+            "type": "integer"
+          },
+          "disk_gb": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "state": {
+            "type": "object"
+          },
+          "joined": {
+            "$ref": "#/components/schemas/Hlc"
+          }
+        },
+        "required": [
+          "id",
+          "cell",
+          "site",
+          "roles",
+          "state"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "description": "The latest report of a server: observation, network, peers seen, round trips, clock, instances, top processes, recent errors.",
+        "additionalProperties": true
+      },
+      "Assignment": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "server": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "app",
+          "component",
+          "cell",
+          "server",
+          "slot"
+        ]
+      },
+      "Unplaced": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "app",
+          "component",
+          "cell",
+          "missing"
+        ]
+      },
+      "ServerRow": {
+        "type": "object",
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/Server"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            }
+          }
+        },
+        "required": [
+          "info",
+          "assignments"
+        ]
+      },
+      "CellDetail": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CellCard"
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServerRow"
+            }
+          },
+          "unplaced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unplaced"
+            }
+          },
+          "health": {
+            "type": "object"
+          },
+          "costs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "guardian_of": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "description": "Active alerts of the cell and its servers, worst first"
+          }
+        },
+        "required": [
+          "card",
+          "servers"
+        ]
+      },
+      "ServerDetail": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/ServerRow"
+          },
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            }
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "Action": {
+        "type": "object",
+        "description": "A journal action, tagged by type; the fields of each type follow the comb model.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "comb_init",
+              "root_threshold_set",
+              "cell_create",
+              "cell_set_guardians",
+              "cell_set_s3",
+              "cell_set_spare_rule",
+              "cell_quarantine",
+              "cell_release",
+              "site_create",
+              "server_join",
+              "server_set_roles",
+              "server_set_price",
+              "server_quarantine",
+              "server_release",
+              "server_dead",
+              "server_remove",
+              "level_create",
+              "level_remove",
+              "app_deploy",
+              "app_remove",
+              "release_start",
+              "release_progress",
+              "scale_set",
+              "port_open",
+              "port_close",
+              "admin_grant",
+              "admin_revoke",
+              "admin_credentials",
+              "secrets_rotate",
+              "cost_set",
+              "cost_remove",
+              "dns_set",
+              "cert_set",
+              "alert_raise",
+              "alert_resolve",
+              "drill_schedule",
+              "drill_update",
+              "guardian_takeover",
+              "unit_home_set",
+              "name_claim",
+              "setting_set",
+              "note"
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              }
+            }
+          },
+          "hlc": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "cell": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object"
+          },
+          "seen": {
+            "type": "object"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "split_confirmed": {
+            "type": "boolean"
+          },
+          "root_sigs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sig": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hlc",
+          "author",
+          "action",
+          "sig"
+        ]
+      },
+      "JournalPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entry": {
+                  "$ref": "#/components/schemas/Entry"
+                },
+                "committed": {
+                  "type": "boolean"
+                },
+                "rejected": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "entry",
+                "committed"
+              ]
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries"
+        ]
+      },
+      "Conflict": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "winner": {
+            "type": "object"
+          },
+          "loser": {
+            "type": "object"
+          },
+          "winner_kind": {
+            "type": "string"
+          },
+          "loser_kind": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Hlc"
+          }
+        },
+        "required": [
+          "key",
+          "winner",
+          "loser",
+          "at"
+        ]
+      },
+      "ActionRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "split_confirmed": {
+            "type": "boolean"
+          },
+          "root_sigs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "needs_root": {
+            "type": "boolean"
+          },
+          "needs_split_confirmation": {
+            "type": "boolean"
+          },
+          "unreachable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "consequences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "undo": {
+            "$ref": "#/components/schemas/Action"
+          }
+        },
+        "required": [
+          "allowed",
+          "consequences"
+        ]
+      },
+      "ActionResult": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              }
+            }
+          },
+          "hlc": {
+            "$ref": "#/components/schemas/Hlc"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "undo": {
+            "$ref": "#/components/schemas/Action"
+          }
+        },
+        "required": [
+          "entry",
+          "hlc",
+          "committed"
+        ]
+      },
+      "Latency": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "description": "Every pair of cells once, the mean of both directions where both are measured"
+          },
+          "directed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "description": "Each direction as measured by the servers of the from cell"
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "description": "Between the servers of this cell"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Cells whose reports could not be read"
+          }
+        },
+        "required": [
+          "cells",
+          "directed",
+          "servers",
+          "missing"
+        ]
+      },
+      "CostSummary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            }
+          },
+          "by_cell": {
+            "type": "object"
+          },
+          "by_level": {
+            "type": "object"
+          },
+          "comb_items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "monthly": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              }
+            }
+          },
+          "servers_without_price": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "total"
+        ]
+      },
+      "Placement": {
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            }
+          },
+          "unplaced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unplaced"
+            }
+          }
+        },
+        "required": [
+          "assignments",
+          "unplaced"
+        ]
+      },
+      "ManifestRequest": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "toml",
+              "compose",
+              "quadlet"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "text"
+        ]
+      },
+      "ManifestResult": {
+        "type": "object",
+        "description": "The manifest read into the Celliary model, with errors, warnings and notes.",
+        "additionalProperties": true
+      },
+      "ObsResult": {
+        "type": "object",
+        "description": "Rows from the observability store, shaped for the screen that asked.",
+        "additionalProperties": true
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "now_ms": {
+            "type": "integer"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "full": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "now_ms",
+          "entries",
+          "kinds",
+          "keys",
+          "cells",
+          "servers",
+          "full"
+        ]
+      }
+    }
+  }
+}

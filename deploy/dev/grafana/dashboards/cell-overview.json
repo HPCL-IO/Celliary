@@ -1,0 +1,282 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, cell, avg(cpu_percent) AS cpu\nFROM celliary_node\nWHERE $__timeFilter(greptime_timestamp)\nGROUP BY ts, cell\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU by cell",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, cell, 100.0 * sum(memory_used_bytes) / NULLIF(sum(memory_total_bytes), 0) AS memory\nFROM celliary_node\nWHERE $__timeFilter(greptime_timestamp)\nGROUP BY ts, cell\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory used by cell",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, cell, 100.0 * sum(disk_used_bytes) / NULLIF(sum(disk_total_bytes), 0) AS disk\nFROM celliary_node\nWHERE $__timeFilter(greptime_timestamp)\nGROUP BY ts, cell\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Disk used by cell",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT ts, cell, sum(net_in) AS \"in\", sum(net_out) AS \"out\"\nFROM (\n  SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, cell, server,\n    avg(net_in_bytes_per_sec) AS net_in, avg(net_out_bytes_per_sec) AS net_out\n  FROM celliary_node\n  WHERE $__timeFilter(greptime_timestamp)\n  GROUP BY ts, cell, server\n) AS per_server\nGROUP BY ts, cell\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Network by cell",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, concat(from_cell, ' -> ', to_cell) AS path, avg(rtt_ms) AS rtt\nFROM celliary_probe\nWHERE $__timeFilter(greptime_timestamp)\nGROUP BY ts, path\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Probe round trip by cell pair",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "info8fcc-greptimedb-datasource",
+        "uid": "celliary-greptimedb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "info8fcc-greptimedb-datasource",
+            "uid": "celliary-greptimedb"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "rawSql": "SELECT date_bin('$__interval_ms milliseconds'::INTERVAL, greptime_timestamp) AS ts, concat(from_cell, ' -> ', to_cell) AS path,\n  100.0 * sum(CASE WHEN lost THEN 1 ELSE 0 END) / count(*) AS loss\nFROM celliary_probe\nWHERE $__timeFilter(greptime_timestamp)\nGROUP BY ts, path\nORDER BY ts",
+          "refId": "A"
+        }
+      ],
+      "title": "Probe loss by cell pair",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "celliary"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "title": "Celliary: cells",
+  "uid": "celliary-cell-overview",
+  "version": 1
+}
