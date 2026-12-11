@@ -64,7 +64,7 @@ flowchart LR
     end
     madrid <-->|signed journal| frankfurt
     frankfurt <-->|signed journal| virginia
-    frankfurt -.->|guardian of| madrid
+    madrid -.->|backups to its guardian| frankfurt
 ```
 
 The [specification](docs/specification.md) defines every term, and the [white paper](docs/whitepaper.md) explains why Celliary is built this way rather than on Kubernetes.
