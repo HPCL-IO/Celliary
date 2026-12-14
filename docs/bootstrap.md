@@ -28,7 +28,7 @@ host_key = "SHA256:REPLACE_C"
 password_file = "/private/gamma.pass"
 ```
 
-Root and the operator identity are the defaults for the initial connection. A different user needs noninteractive sudo. Choose either an initial private key or a password file per server. The operator identity must be an OpenSSH private key readable without prompting. Keep private files accessible only to the operator. Relative paths use the current working directory.
+Root and the operator identity are the defaults for the initial connection. A different user needs noninteractive sudo. Choose either an initial private key or a password file per server. If every host supplies an initial key or password file, omit `--identity` to generate an Ed25519 admin key. The check keeps it in memory. Applying saves it as `<out>/operator_ed25519` before provisioning admin access. Back it up with the initial state and use it for SSH. An existing operator identity must be an OpenSSH private key readable without prompting. Keep private files accessible only to the operator. Relative paths use the current working directory.
 
 ## Check and apply
 
@@ -56,7 +56,7 @@ To add a server to an existing comb use [join](operations.md). It shares both SS
 
 ## Verify and resume
 
-The installer records the signed journal and keys under `<out>/initial`. Back up this directory securely and keep the encrypted root and owner keys separate from their passwords. Only the individual node key goes to each host. The first agent imports the signed entries. Other agents fetch the journal from peers. The installer verifies the server identity, journal entry count, base playbook and admin access. Check service convergence separately in the panel.
+The installer records the signed journal and keys under `<out>/initial`. Back up this directory securely and keep the encrypted root and owner keys separate from their passwords. Only the individual node key goes to each host. The first agent imports the signed entries. Other agents fetch the journal from peers. The installer verifies the server identity, journal entry count, base playbook and admin access. It checks etcd cluster health, the local OpenBao health endpoint and the GreptimeDB frontend and flownode on their assigned hosts. It also confirms that the three metric rollups and log masking flow exist before reporting success.
 
 ```sh
 ssh -i ~/.ssh/operator -N -L 7400:127.0.0.1:7400 celliary-admin@192.0.2.11

@@ -261,7 +261,15 @@ async fn a_comb_without_postgresql_starts_no_postgresql_in_either_mode() {
             .iter()
             .filter(|(_, n, _)| n.starts_with("celliary-services-greptime"))
             .count();
-        assert_eq!(greptime, 6);
+        assert_eq!(greptime, 8);
+        for part in ["meta", "data", "front", "flow"] {
+            let name = crate::greptime::container(part);
+            assert_eq!(
+                units.iter().filter(|(_, n, _)| n == &name).count(),
+                2,
+                "{part}"
+            );
+        }
         for o in out.values() {
             assert!(o.services.iter().all(|s| s.kind != "postgresql"));
         }

@@ -2984,6 +2984,8 @@ pub fn openings(p: &crate::config::Ports) -> Vec<celliary_duty::Opening> {
         p.greptime_meta_http,
         p.greptime_data_grpc,
         p.greptime_data_http,
+        p.greptime_flow_grpc,
+        p.greptime_flow_http,
     ] {
         out.push(Opening::tcp(Cell, port, "greptimedb"));
     }

@@ -8,10 +8,39 @@ use celliary_obs::{
 use celliary_panel::ObsError;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 pub struct GreptimeTelemetry {
     pub client: GreptimeClient,
+    schema_ready: AtomicBool,
+}
+
+impl GreptimeTelemetry {
+    pub fn new(client: GreptimeClient) -> Self {
+        Self {
+            client,
+            schema_ready: AtomicBool::new(false),
+        }
+    }
+
+    pub async fn initialize(&self, queries: &Queries) -> Result<bool, String> {
+        self.client
+            .ensure_database()
+            .await
+            .map_err(|e| e.to_string())?;
+        let report = self
+            .client
+            .apply_schema(queries)
+            .await
+            .map_err(|e| e.to_string())?;
+        self.schema_ready.store(true, Ordering::Release);
+        Ok(report.traces)
+    }
+
+    pub fn ready(&self) -> bool {
+        self.schema_ready.load(Ordering::Acquire)
+    }
 }
 
 const MB: f64 = 1024.0 * 1024.0;
@@ -100,6 +129,9 @@ pub fn lines(report: &ServerReport, state: &CombState) -> Vec<Line> {
 #[async_trait]
 impl Telemetry for GreptimeTelemetry {
     async fn push(&self, report: &ServerReport, state: &CombState) -> Result<(), String> {
+        if !self.ready() {
+            return Err("waiting for the GreptimeDB schema".into());
+        }
         self.client
             .write_lines(&lines(report, state))
             .await
@@ -290,6 +322,17 @@ impl celliary_panel::Observability for GreptimeObservability {
 mod tests {
     use super::*;
     use celliary_core::fixture::Fixture;
+
+    #[tokio::test]
+    async fn reports_cannot_implicitly_create_unmanaged_tables() {
+        let mut f = Fixture::new("acme");
+        let servers = f.standard_cell("madrid", "eu", "Madrid", 40.4, -3.7);
+        let r = ServerReport::empty(servers[0].clone(), CellId::new("madrid").unwrap(), 1_000);
+        let client = GreptimeClient::new("http://127.0.0.1:1", "celliary", None).unwrap();
+        let sink = GreptimeTelemetry::new(client);
+        let err = sink.push(&r, &f.state()).await.unwrap_err();
+        assert!(err.contains("waiting for the GreptimeDB schema"));
+    }
 
     #[test]
     fn a_report_becomes_node_container_probe_and_log_lines() {

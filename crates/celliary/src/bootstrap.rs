@@ -27,8 +27,11 @@ pub struct Args {
         help = "SSH endpoints and pinned host keys, indexed by server id"
     )]
     inventory: PathBuf,
-    #[arg(long, help = "Operator SSH private key for the verified admin login")]
-    identity: PathBuf,
+    #[arg(
+        long,
+        help = "Existing admin SSH private key. With provider credentials, omit to create one in the output directory"
+    )]
+    identity: Option<PathBuf>,
     #[arg(long, help = "Linux executable. Defaults to this executable on Linux")]
     binary: Option<PathBuf>,
     #[arg(long, help = "Trusted panel tar.gz archive, index.html at its root")]
@@ -143,6 +146,48 @@ fn endpoint(address: &str) -> Result<Ipv4Addr, String> {
         .map_err(|_| "WireGuard requires IPv4 SSH endpoints".into())
 }
 
+fn operator_key(
+    args: &Args,
+    hosts: &BTreeMap<String, Host>,
+) -> Result<(Arc<PrivateKey>, Option<PathBuf>), String> {
+    if let Some(path) = &args.identity {
+        return Ok((join::identity(path)?, None));
+    }
+    let path = args.out.join("operator_ed25519");
+    if path.exists() {
+        return Ok((join::identity(&path)?, None));
+    }
+    if hosts
+        .values()
+        .any(|h| h.password_file.is_none() && h.identity.is_none())
+    {
+        return Err("supply --identity or an initial key or password file for every server".into());
+    }
+    let key = PrivateKey::random(&mut rand::rng(), russh::keys::Algorithm::Ed25519)
+        .map_err(|e| e.to_string())?;
+    Ok((Arc::new(key), Some(path)))
+}
+
+fn persist_identity(path: &Path, key: &PrivateKey) -> Result<(), String> {
+    use std::io::Write;
+    let encoded = key
+        .to_openssh(russh::keys::ssh_key::LineEnding::LF)
+        .map_err(|e| e.to_string())?;
+    let mut opts = fs::OpenOptions::new();
+    opts.create_new(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut file = opts
+        .open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    file.write_all(encoded.as_bytes())
+        .and_then(|_| file.sync_all())
+        .map_err(|e| e.to_string())
+}
+
 async fn connect(h: &Host, key: &Arc<PrivateKey>) -> Result<Ssh, String> {
     if let Ok(ssh) = access::verify(&h.address, &h.host_key, key).await {
         return Ok(ssh);
@@ -186,6 +231,7 @@ fn write(path: &Path, data: &[u8]) -> Result<(), String> {
 }
 
 struct State {
+    services: celliary_services::plan::CombPlan,
     anchor: String,
     dir: PathBuf,
     entries: usize,
@@ -253,6 +299,7 @@ fn state(args: &Args, plan: &mut CombPlan, hash: &str) -> Result<State, String> 
         }
     }
     Ok(State {
+        services: celliary_services::plan::build(&snapshot, &Default::default()),
         dir,
         anchor,
         entries: entries.len(),
@@ -357,7 +404,13 @@ fn unit(args: &Args, seed: bool) -> String {
     u
 }
 
-fn config(args: &Args, plan: &CombPlan, s: &ServerPlan, anchor: &str) -> AgentConfig {
+fn config(
+    args: &Args,
+    plan: &CombPlan,
+    s: &ServerPlan,
+    anchor: &str,
+    services: &celliary_services::plan::CombPlan,
+) -> AgentConfig {
     let mut cfg = AgentConfig {
         server: s.id.clone(),
         cell: s.cell.clone(),
@@ -380,7 +433,7 @@ fn config(args: &Args, plan: &CombPlan, s: &ServerPlan, anchor: &str) -> AgentCo
         greptime: plan
             .servers
             .iter()
-            .filter(|v| v.cell == s.cell && v.roles.iter().any(|r| r == "voter"))
+            .filter(|v| v.cell == s.cell && runs_greptime(services, &v.id))
             .min_by_key(|v| &v.id)
             .map(|v| format!("http://{}:4000", v.address)),
         repair_clock: true,
@@ -462,7 +515,13 @@ struct Install<'a> {
 }
 impl Install<'_> {
     async fn node(&self, ssh: &Ssh, s: &ServerPlan, first: bool) -> Result<(), String> {
-        let cfg = config(self.args, self.plan, s, &self.local.anchor);
+        let cfg = config(
+            self.args,
+            self.plan,
+            s,
+            &self.local.anchor,
+            &self.local.services,
+        );
         ssh.must("set -eu; install -d -m755 /etc/celliary /usr/local/bin /usr/local/share/celliary; mkdir -p /var/lib/celliary",None).await?;
         let key = read(&self.local.dir.join(format!("{}.key", s.id)))?;
         upload(ssh, "/var/lib/celliary/node.key", "600", &key).await?;
@@ -546,7 +605,7 @@ pub async fn run(args: Args) -> Result<(), String> {
     let inv: Inventory = parse(&args.inventory)?;
     let (mut plan, hash) = topology(&args, &inv)?;
     let hosts = validate(&plan, inv, args.wireguard_port.is_some())?;
-    let key = join::identity(&args.identity)?;
+    let (key, save_identity) = operator_key(&args, &hosts)?;
     let ui = args.ui_archive.as_deref().map(read).transpose()?;
     let binary = match &args.binary {
         Some(p) => read(p)?,
@@ -638,6 +697,13 @@ pub async fn run(args: Args) -> Result<(), String> {
         return Err("cancelled".into());
     }
     let local = state(&args, &mut plan, &hash)?;
+    if let Some(path) = save_identity {
+        persist_identity(&path, &key)?;
+        println!(
+            "Keep the generated operator SSH key private: {}",
+            path.display()
+        );
+    }
     for (id, ssh) in &nodes {
         println!("{id}: checking packages");
         ssh.must(PACKAGES, None)
@@ -667,6 +733,7 @@ pub async fn run(args: Args) -> Result<(), String> {
         verify_base(&nodes[&s.id], &s.id).await?;
         access::verify(&hosts[&s.id].address, &hosts[&s.id].host_key, &key).await?;
         health(&nodes[&s.id], s, local.entries).await?;
+        verify_services(&nodes[&s.id], s, &local.services).await?;
     }
     println!(
         "Agents ready. Keep {} private and back it up. Voter panels listen on 127.0.0.1:7400.",
@@ -737,6 +804,78 @@ fn topology(args: &Args, inv: &Inventory) -> Result<(CombPlan, String), String> 
     Ok((plan, hash))
 }
 
+fn runs_greptime(services: &celliary_services::plan::CombPlan, id: &str) -> bool {
+    services
+        .greptime
+        .values()
+        .any(|g| g.servers.iter().any(|n| n.as_str() == id))
+}
+
+fn base_flows_present(text: &str) -> bool {
+    let Ok(result) = serde_json::from_str::<serde_json::Value>(text) else {
+        return false;
+    };
+    let Some(rows) = result["output"][0]["records"]["rows"].as_array() else {
+        return false;
+    };
+    celliary_obs::FLOWS[..4]
+        .iter()
+        .all(|flow| rows.iter().any(|row| row[0] == *flow))
+}
+
+async fn verify_services(
+    ssh: &Ssh,
+    server: &ServerPlan,
+    services: &celliary_services::plan::CombPlan,
+) -> Result<(), String> {
+    let mut checks = Vec::new();
+    if services
+        .etcd
+        .values()
+        .flatten()
+        .any(|v| v.as_str() == server.id)
+    {
+        checks.push(("etcd","podman exec celliary-services-etcd /usr/local/bin/etcdctl endpoint health --cluster >/dev/null 2>&1"));
+    }
+    if server.roles.iter().any(|v| v == "voter") {
+        checks.push(("OpenBao","curl --noproxy '*' --max-time 4 -kfSs 'https://127.0.0.1:8200/v1/sys/health?standbyok=true' >/dev/null"));
+    }
+    if runs_greptime(services, &server.id) {
+        checks.push(("GreptimeDB","curl --noproxy '*' --max-time 4 -fsS http://127.0.0.1:4000/health >/dev/null && curl --noproxy '*' --max-time 4 -fsS http://127.0.0.1:4012/health >/dev/null"));
+    }
+    if checks.is_empty() {
+        return Ok(());
+    }
+    let script = checks
+        .iter()
+        .map(|(service, check)| format!("{check} || echo {service}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let verify_flows = r#"curl --noproxy '*' --max-time 8 -fsSG --data-urlencode 'sql=SHOW FLOWS' 'http://127.0.0.1:4000/v1/sql?db=celliary'"#;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(300);
+    loop {
+        let mut pending = ssh.must(&script, None).await?;
+        if pending.is_empty() && runs_greptime(services, &server.id) {
+            let response = ssh.run(verify_flows, None).await?;
+            if !base_flows_present(&response.stdout) {
+                pending = "GreptimeDB base flows".into()
+            }
+        }
+        if pending.is_empty() {
+            println!("{}: planned data services ready", server.id);
+            return Ok(());
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return Err(format!(
+                "{}: services not ready: {}",
+                server.id,
+                pending.split_whitespace().collect::<Vec<_>>().join(", ")
+            ));
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+    }
+}
+
 async fn verify_base(ssh: &Ssh, id: &str) -> Result<(), String> {
     let report = "/var/lib/celliary/ops/ansible-last.json";
     let command = format!("test -s {report} && cat {report}");
@@ -798,11 +937,47 @@ mod tests {
         }
     }
     #[test]
+    fn readiness_includes_log_masking_even_without_traces() {
+        let mut rows = celliary_obs::FLOWS[..4]
+            .iter()
+            .map(|name| vec![*name])
+            .collect::<Vec<_>>();
+        let report = |items: &[Vec<&str>]| {
+            serde_json::json!({"output":[{"records":{"rows":items}}]}).to_string()
+        };
+        assert!(base_flows_present(&report(&rows)));
+        rows.pop();
+        assert!(!base_flows_present(&report(&rows)));
+        assert!(!base_flows_present("not a response"));
+    }
+
+    #[test]
+    fn provider_credentials_generate_one_admin_identity_only_on_apply() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = args(dir.path());
+        a.identity = None;
+        let (p, _) = topology(&a, &inventory()).unwrap();
+        let mut hosts = validate(&p, inventory(), true).unwrap();
+        assert!(operator_key(&a, &hosts).is_err());
+        for h in hosts.values_mut() {
+            h.password_file = Some("provider.pass".into())
+        }
+        let (key, path) = operator_key(&a, &hosts).unwrap();
+        let path = path.unwrap();
+        assert!(!path.exists());
+        persist_identity(&path, &key).unwrap();
+        assert!(persist_identity(&path, &key).is_err());
+        let (other, new_path) = operator_key(&a, &hosts).unwrap();
+        assert!(new_path.is_none());
+        assert_eq!(key.public_key(), other.public_key());
+    }
+
+    #[test]
     fn defaults_bind_privately_and_guard_mount_and_mesh() {
         let a = args(Path::new("private"));
         let (p, _) = topology(&a, &inventory()).unwrap();
         validate(&p, inventory(), true).unwrap();
-        let c = config(&a, &p, &p.servers[0], "public");
+        let c = config(&a, &p, &p.servers[0], "public", &Default::default());
         assert_eq!(c.listen, "10.74.19.1:7401");
         assert_eq!(c.panel_listen.as_deref(), Some("127.0.0.1:7400"));
         assert_eq!(c.bootstrap.len(), 2);
@@ -846,6 +1021,22 @@ mod tests {
         let (mut p, hash) = topology(&a, &inventory()).unwrap();
         let first = state(&a, &mut p, &hash).unwrap();
         let original = read(&first.dir.join("genesis.json")).unwrap();
+        assert_eq!(
+            p.servers
+                .iter()
+                .filter(|v| runs_greptime(&first.services, &v.id))
+                .count(),
+            2
+        );
+        for node in &p.servers {
+            let cfg = config(&a, &p, node, &first.anchor, &first.services);
+            assert!(
+                p.servers
+                    .iter()
+                    .any(|v| runs_greptime(&first.services, &v.id)
+                        && cfg.greptime == Some(format!("http://{}:4000", v.address)))
+            );
+        }
         let again = state(&a, &mut p, &hash).unwrap();
         assert_eq!(again.anchor, first.anchor);
         assert_eq!(read(&again.dir.join("genesis.json")).unwrap(), original);

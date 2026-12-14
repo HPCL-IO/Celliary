@@ -114,6 +114,8 @@ pub struct Ports {
     pub greptime_meta_http: u16,
     pub greptime_data_grpc: u16,
     pub greptime_data_http: u16,
+    pub greptime_flow_grpc: u16,
+    pub greptime_flow_http: u16,
 }
 
 impl Default for Ports {
@@ -141,6 +143,8 @@ impl Default for Ports {
             greptime_meta_http: 4010,
             greptime_data_grpc: 3001,
             greptime_data_http: 4011,
+            greptime_flow_grpc: 3003,
+            greptime_flow_http: 4012,
         }
     }
 }

@@ -37,6 +37,7 @@ parking_lot.workspace = true
 russh = "0.66.1"
 sha2.workspace = true
 hex.workspace = true
+rand.workspace = true
 rpassword = "7"
 
 [dev-dependencies]

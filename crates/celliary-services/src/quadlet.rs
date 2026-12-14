@@ -88,7 +88,7 @@ impl Unit {
         let body = c.join("\n");
         let hash = short_hash(&body);
         let text = format!(
-            "[Unit]\nDescription={}\nAfter=network-online.target\nWants=network-online.target\n\n[Container]\n{body}\nLabel=celliary.hash={hash}\n\n[Service]\nRestart=always\nTimeoutStopSec={}\n\n[Install]\nWantedBy=multi-user.target\n",
+            "[Unit]\nDescription={}\nAfter=network-online.target\nWants=network-online.target\n\n[Container]\n{body}\nLabel=celliary.hash={hash}\n\n[Service]\nRestart=always\nRestartSec=5\nTimeoutStopSec={}\n\n[Install]\nWantedBy=multi-user.target\n",
             self.description,
             self.stop_timeout_s.max(30)
         );

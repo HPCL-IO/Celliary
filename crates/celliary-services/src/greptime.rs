@@ -82,6 +82,27 @@ pub fn units(
         stop_timeout_s: 60,
         ..Unit::default()
     };
+    let flow = Unit {
+        name: container("flow"),
+        unit: "greptime-flow".into(),
+        description: format!("Celliary GreptimeDB flownode of cell {cell}"),
+        image: image.clone(),
+        host_network: true,
+        exec: vec![
+            "flownode".into(),
+            "start".into(),
+            format!("--node-id={node_id}"),
+            format!("--grpc-bind-addr=0.0.0.0:{}", p.greptime_flow_grpc),
+            format!("--grpc-server-addr={}:{}", me.address, p.greptime_flow_grpc),
+            format!("--http-addr=0.0.0.0:{}", p.greptime_flow_http),
+            "--metasrv-addrs".into(),
+        ]
+        .into_iter()
+        .chain(metas.iter().cloned())
+        .collect(),
+        stop_timeout_s: 30,
+        ..Unit::default()
+    };
     let front = Unit {
         name: container("front"),
         unit: "greptime-front".into(),
@@ -104,7 +125,7 @@ pub fn units(
         stop_timeout_s: 30,
         ..Unit::default()
     };
-    vec![meta, data, front]
+    vec![meta, data, front, flow]
 }
 
 pub fn s3_env(
@@ -228,7 +249,11 @@ mod tests {
             &["10.0.0.1:2379".into()],
             false,
         );
-        assert_eq!(u.len(), 3);
+        assert_eq!(u.len(), 4);
+        let flow = u[3].render().unit;
+        assert!(flow.contains("flownode start --node-id=2"));
+        assert!(flow.contains("--grpc-server-addr=10.0.0.2:3003"));
+        assert!(flow.contains("--metasrv-addrs 10.0.0.1:3002 10.0.0.2:3002"));
         let meta = u[0].render().unit;
         assert!(meta.contains("--store-addrs 10.0.0.1:2379"));
         assert!(meta.contains("--backend=etcd-store"));

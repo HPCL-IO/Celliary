@@ -265,26 +265,22 @@ pub async fn start(cfg: &AgentConfig, extras: Extras) -> Result<Started, String>
         ),
         None => None,
     };
-    if let Some(client) = &greptime {
-        let client = client.clone();
+    let telemetry: Option<Arc<dyn Telemetry>> = greptime.clone().map(|client| {
+        let telemetry = Arc::new(GreptimeTelemetry::new(client));
+        let sink = telemetry.clone();
         tokio::spawn(async move {
             let queries = Queries::default();
             loop {
-                match client.ensure_database().await {
-                    Ok(()) => match client.apply_schema(&queries).await {
-                        Ok(report) if report.traces => break,
-                        Ok(_) => {}
-                        Err(e) => tracing::warn!(error = %e, "cannot apply the GreptimeDB schema"),
-                    },
-                    Err(e) => tracing::warn!(error = %e, "cannot create the GreptimeDB database"),
+                match sink.initialize(&queries).await {
+                    Ok(true) => break,
+                    Ok(false) => {}
+                    Err(e) => tracing::warn!(error = %e,"cannot initialize the GreptimeDB schema"),
                 }
-                tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                tokio::time::sleep(Duration::from_secs(if sink.ready() { 60 } else { 10 })).await;
             }
         });
-    }
-    let telemetry: Option<Arc<dyn Telemetry>> = greptime
-        .clone()
-        .map(|client| Arc::new(GreptimeTelemetry { client }) as Arc<dyn Telemetry>);
+        telemetry as Arc<dyn Telemetry>
+    });
     let listen_ip = cfg
         .listen
         .parse::<SocketAddr>()

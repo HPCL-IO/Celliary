@@ -62,6 +62,21 @@ pub fn host_paths(unit: &str) -> Vec<PathBuf> {
         .collect()
 }
 
+fn compatible_unit(unit: &str) -> String {
+    let mut result = String::with_capacity(unit.len());
+    for line in unit.split_inclusive('\n') {
+        if let Some(value) = line.strip_prefix("Entrypoint=") {
+            let argument = format!("--entrypoint={}", value.trim_end());
+            result.push_str("PodmanArgs=");
+            result.push_str(&serde_json::to_string(&argument).expect("string serializes"));
+            result.push('\n');
+        } else {
+            result.push_str(line);
+        }
+    }
+    result
+}
+
 async fn run(program: &str, args: &[&str]) -> Result<String, RunError> {
     let out = tokio::process::Command::new(program)
         .args(args)
@@ -94,7 +109,7 @@ impl Runner for PodmanRunner {
             }
         }
         let path = self.unit_dir.join(format!("{}.container", spec.name));
-        self.write(&path, &spec.unit).await?;
+        self.write(&path, &compatible_unit(&spec.unit)).await?;
         run("systemctl", &["daemon-reload"]).await?;
         run("systemctl", &["start", &format!("{}.service", spec.name)]).await?;
         Ok(())
@@ -216,6 +231,20 @@ impl Runner for MemoryRunner {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn quadlet_supports_entrypoints_on_podman_four_and_five() {
+        let original = "[Container]\nEntrypoint=/usr/local/bin/etcd\nExec=--name=a\n";
+        assert_eq!(
+            super::compatible_unit(original),
+            "[Container]\nPodmanArgs=\"--entrypoint=/usr/local/bin/etcd\"\nExec=--name=a\n"
+        );
+        let app = "[Container]\nEntrypoint=[\"/bin/echo\",\"hello world\"]\nPodmanArgs=--cpus=1\n";
+        let result = super::compatible_unit(app);
+        assert!(result.contains(r#"PodmanArgs="--entrypoint=[\"/bin/echo\",\"hello world\"]""#));
+        assert!(result.contains("PodmanArgs=--cpus=1"));
+        assert_eq!(super::compatible_unit(&result), result);
+    }
+
     use super::*;
 
     #[test]
