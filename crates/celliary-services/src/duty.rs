@@ -103,8 +103,7 @@ fn hash(text: &str) -> u64 {
     fnv(text)
 }
 
-pub const POSTGRES_CONTAINERFILE: &str =
-    include_str!("../../../deploy/images/postgres-patroni/Containerfile");
+pub const POSTGRES_CONTAINERFILE: &str = include_str!("../images/postgres-patroni/Containerfile");
 
 fn tail(text: &str, max: usize) -> String {
     let n = text.chars().count();

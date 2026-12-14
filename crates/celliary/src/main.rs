@@ -1,3 +1,5 @@
+mod access;
+mod bootstrap;
 mod client;
 mod demo;
 mod genesis;
@@ -28,6 +30,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    #[command(about = "Install the first agents on a private network or a new WireGuard mesh")]
+    Bootstrap(bootstrap::Args),
     #[command(about = "Create a node key or an admin key file")]
     Keygen {
         #[arg(long)]
@@ -196,7 +200,7 @@ enum Command {
         #[arg(long, help = "Grafana provisioning folder")]
         out: PathBuf,
     },
-    #[command(about = "Join a new server over SSH, once, with the provider's password")]
+    #[command(about = "Join a server over SSH with a key or provider password")]
     Join {
         #[arg(long, help = "Address of the new server, as host or host:port for SSH")]
         address: String,
@@ -219,7 +223,20 @@ enum Command {
         #[arg(long, help = "Expected SSH host key fingerprint (SHA256:...)")]
         host_key: Option<String>,
         #[arg(long, help = "Your SSH public key for the admin user")]
-        admin_ssh_key: PathBuf,
+        admin_ssh_key: Option<PathBuf>,
+        #[arg(
+            long,
+            help = "Private SSH key for admin verification (defaults to the path without .pub)"
+        )]
+        admin_identity: Option<PathBuf>,
+        #[arg(
+            long,
+            conflicts_with = "password_file",
+            help = "Private SSH key for initial login instead of a password"
+        )]
+        identity: Option<PathBuf>,
+        #[command(flatten)]
+        policy: join::Policy,
         #[arg(long, help = "The celliary binary built for Linux")]
         binary: PathBuf,
         #[arg(long, help = "Agent addresses of the cell to start from")]
@@ -349,6 +366,7 @@ async fn show_and_act(
 
 async fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::Bootstrap(args) => bootstrap::run(args).await?,
         Command::Keygen {
             out,
             admin,
@@ -810,6 +828,9 @@ providers:
             password_file,
             host_key,
             admin_ssh_key,
+            admin_identity,
+            identity,
+            policy,
             binary,
             bootstrap,
             greptime,
@@ -854,36 +875,45 @@ providers:
                     Some(format!("http://{host}:4000"))
                 })
             });
-            let ssh_key = std::fs::read_to_string(&admin_ssh_key)
-                .map_err(|e| format!("cannot read {}: {e}", admin_ssh_key.display()))?;
+            let key_path = admin_identity
+                .or_else(|| {
+                    admin_ssh_key
+                        .as_ref()
+                        .filter(|p| p.extension().is_some_and(|v| v == "pub"))
+                        .map(|p| p.with_extension(""))
+                })
+                .or_else(|| identity.clone())
+                .ok_or("supply --admin-identity for SSH verification")?;
+            let key = join::identity(&key_path)?;
+            if let Some(path) = admin_ssh_key {
+                let public = russh::keys::load_public_key(&path).map_err(|e| e.to_string())?;
+                if public.key_data() != key.public_key().key_data() {
+                    return Err("admin public key and private identity do not match".into());
+                }
+            }
             let bin = std::fs::read(&binary)
                 .map_err(|e| format!("cannot read {}: {e}", binary.display()))?;
-            let password = read_secret(
-                &format!("Password of {ssh_user}@{address}: "),
-                password_file.as_deref(),
-            )?;
-            let ssh = join::Ssh::connect(&address, &ssh_user, &password, host_key).await?;
-            drop(password);
+            let password;
+            let auth = if let Some(path) = identity {
+                join::Auth::Key(join::identity(&path)?)
+            } else {
+                if host_key.is_none() {
+                    return Err("pin --host-key before sending a password".into());
+                }
+                password = read_secret(
+                    &format!("Password of {ssh_user}@{address}: "),
+                    password_file.as_deref(),
+                )?;
+                join::Auth::Password(&password)
+            };
+            let ssh = join::Ssh::connect(&address, &ssh_user, auth, host_key).await?;
             println!("connected; host key {}", ssh.fingerprint);
             let facts = join::parse_facts(&ssh.must(join::FACTS, None).await?)?;
             println!(
                 "{} with {} CPU, {} MB memory, {} GB disk, virtualisation {}",
                 facts.os, facts.cpu, facts.memory_mb, facts.disk_gb, facts.virt
             );
-            if !peers.is_empty() {
-                for (peer, rtt) in join::parse_rtt(&ssh.must(&join::rtt_check(&peers), None).await?)
-                {
-                    match rtt {
-                        Some(ms) if ms <= 5.0 => println!("round trip to {peer}: {ms:.2} ms"),
-                        Some(ms) => {
-                            return Err(format!(
-                                "round trip to {peer} is {ms:.1} ms; servers of one cell need 5 ms or less"
-                            ));
-                        }
-                        None => println!("warning: {peer} does not answer ping"),
-                    }
-                }
-            }
+            join::check_rtt(&ssh, &peers, policy.max_rtt_ms).await?;
             if !yes
                 && !confirm(&format!(
                     "Install Celliary on {address} as {server} in {cell}/{site}?"
@@ -891,6 +921,12 @@ providers:
             {
                 return Err("cancelled".into());
             }
+            ssh.must(
+                "test ! -e /var/lib/celliary/node.key && test ! -e /etc/celliary/agent.toml",
+                None,
+            )
+            .await?;
+            access::prepare(&ssh, &address, &key, policy.ssh_policy).await?;
             ssh.must("install -d -m 755 /usr/local/bin /etc/celliary /var/lib/celliary && cat > /usr/local/bin/celliary.new && chmod 755 /usr/local/bin/celliary.new && mv /usr/local/bin/celliary.new /usr/local/bin/celliary", Some(&bin)).await?;
             let public_key = ssh.must("test -f /var/lib/celliary/node.key && echo exists || /usr/local/bin/celliary keygen --out /var/lib/celliary/node.key", None).await?;
             let public_key = if public_key.trim() == "exists" {
@@ -898,16 +934,8 @@ providers:
             } else {
                 public_key.trim().to_string()
             };
-            ssh.must(
-                &format!(
-                    "id celliary-admin >/dev/null 2>&1 || useradd -m -s /bin/bash celliary-admin; install -d -m 700 -o celliary-admin -g celliary-admin /home/celliary-admin/.ssh; printf '%s\\n' {} > /home/celliary-admin/.ssh/authorized_keys; chown celliary-admin: /home/celliary-admin/.ssh/authorized_keys; chmod 600 /home/celliary-admin/.ssh/authorized_keys; echo 'celliary-admin ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/celliary-admin; chmod 440 /etc/sudoers.d/celliary-admin",
-                    join::shell_quote(ssh_key.trim())
-                ),
-                None,
-            )
-            .await?;
             let host = address.split(':').next().unwrap_or(&address).to_string();
-            let cfg = AgentConfig {
+            let mut cfg = AgentConfig {
                 server: server.clone(),
                 cell: cell.clone(),
                 anchor,
@@ -933,8 +961,9 @@ providers:
                 timing: Default::default(),
                 ..AgentConfig::defaults()
             };
+            access::configure(&mut cfg, policy.ssh_policy);
             ssh.must(
-                "cat > /etc/celliary/agent.toml",
+                "umask 077; cat > /etc/celliary/agent.toml",
                 Some(cfg.to_toml().as_bytes()),
             )
             .await?;
@@ -955,10 +984,7 @@ providers:
                 None,
             )
             .await?;
-            ssh.must("cat > /etc/ssh/sshd_config.d/90-celliary.conf && (systemctl reload ssh || systemctl reload sshd)", Some(join::sshd_hardening().as_bytes())).await?;
-            println!(
-                "{server} joined; SSH now accepts only celliary-admin with your key, and the password is forgotten"
-            );
+            println!("{server} joined");
         }
     }
     Ok(())

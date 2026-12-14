@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn every_file_of_the_ansible_folder_is_shipped() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ansible");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ansible");
         let mut found = Vec::new();
         let mut stack = vec![root.clone()];
         while let Some(dir) = stack.pop() {

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml"><img src="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/version-1.0.0-2f57e0" alt="Version 1.0.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/version-1.1.0-2f57e0" alt="Version 1.1.0"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.96%2B-dea584?logo=rust&logoColor=white" alt="Rust 1.96 or later"></a>
   <a href="docs/pilot.md"><img src="https://img.shields.io/badge/servers-Debian%2013%20%7C%20Ubuntu%2024.04-1f8fa6" alt="Servers: Debian 13 or Ubuntu 24.04"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="Pull requests welcome"></a>
@@ -46,7 +46,7 @@ An operator gives Celliary servers by address and password. Celliary does the re
 
 ## How it works
 
-A **comb** is one Celliary installation. It is made of **cells**: three sites with a round trip of 5 ms or less between them, which run the stateful services for what the cell hosts. Cells reach each other over OpenZiti, and traffic between them follows measured latency. Every server keeps a copy of the signed **action journal**, and the state of the comb is the replay of that journal, so any voter serves the panel. A **guardian** cell holds the backups of another cell and can take it over.
+A **comb** is one Celliary installation. It is made of **cells**: three sites with a configurable round-trip limit (5 ms by default), which run the stateful services for what the cell hosts. Cells reach each other over OpenZiti, and traffic between them follows measured latency. Every server keeps a copy of the signed **action journal**, and the state of the comb is the replay of that journal, so any voter serves the panel. A **guardian** cell holds the backups of another cell and can take it over.
 
 ```mermaid
 flowchart LR
@@ -107,7 +107,7 @@ podman compose up -d
 celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/celliary-ui/dist
 ```
 
-For a comb on real servers, follow the [pilot runbook](docs/pilot.md).
+For a first cell on real servers, follow [automated installation](docs/bootstrap.md). The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
 
 ## Documentation
 
@@ -126,7 +126,8 @@ For a comb on real servers, follow the [pilot runbook](docs/pilot.md).
 |---|---|
 | `celliary init` | Creates a comb from a plan: cells, sites, the first servers, the owner. Signs the first journal entries with the root key. |
 | `celliary agent` | Runs on every server: journal, gossip, cell controller, containers, Envoy, firewall, clock repair, telemetry. On voters it also serves the panel. |
-| `celliary join` | Joins a new server over SSH with the provider's password, once, then closes password login. |
+| `celliary bootstrap` | Provisions the first cell from an SSH inventory and verifies agent health. |
+| `celliary join` | Adds a server to an existing cell over SSH with key or password authentication. |
 | `celliary login`, `logout`, `password` | Signs in to a panel API with a key file, or with a password and a one-time code. |
 | `celliary status`, `journal` | Cells, alerts, the split banner; the audit log. |
 | `celliary deploy`, `act`, `failover`, `root-sign` | Changes the comb. Every change shows its consequences first. |

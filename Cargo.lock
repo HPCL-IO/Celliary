@@ -616,7 +616,7 @@ dependencies = [
 
 [[package]]
 name = "celliary"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "celliary-agent",
@@ -628,6 +628,7 @@ dependencies = [
  "celliary-services",
  "celliary-trust",
  "clap",
+ "hex",
  "parking_lot",
  "reqwest",
  "rpassword",
@@ -644,7 +645,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-agent"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -681,7 +682,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-cell"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -698,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -713,7 +714,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-duty"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -729,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-harness"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -751,7 +752,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-journal"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "celliary-core",
  "parking_lot",
@@ -766,7 +767,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-manifest"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "celliary-core",
  "serde_json",
@@ -777,7 +778,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-net"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -801,7 +802,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-obs"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "celliary-core",
  "regex",
@@ -816,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-ops"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -847,7 +848,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-panel"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -874,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-sdk"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -902,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-secrets"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -934,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-services"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -958,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-trust"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "argon2 0.5.3",
  "celliary-core",
@@ -977,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "celliary-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "argon2 0.5.3",
  "base64 0.23.1",

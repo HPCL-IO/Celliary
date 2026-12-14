@@ -7,6 +7,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 publish.workspace = true
+description = "Provision and operate applications on groups of Linux servers"
+
+readme = "../../README.md"
 
 [[bin]]
 name = "celliary"
@@ -33,6 +36,7 @@ async-trait.workspace = true
 parking_lot.workspace = true
 russh = "0.66.1"
 sha2.workspace = true
+hex.workspace = true
 rpassword = "7"
 
 [dev-dependencies]

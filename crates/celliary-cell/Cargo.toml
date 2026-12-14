@@ -7,6 +7,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 publish.workspace = true
+description = "Cell controller and scheduling for Celliary"
 
 [dependencies]
 celliary-core.workspace = true

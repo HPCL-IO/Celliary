@@ -4,7 +4,7 @@
   register: celliary_sshd
 
 - name: Harden the SSH server
-  when: celliary_sshd.stat.exists
+  when: celliary_sshd.stat.exists and (celliary_manage_ssh | default(true) | bool)
   block:
     - name: Keep the SSH drop-in folder
       ansible.builtin.file:
@@ -14,12 +14,13 @@
 
     - name: Write the SSH hardening
       ansible.builtin.copy:
-        dest: /etc/ssh/sshd_config.d/10-celliary.conf
+        dest: /etc/ssh/sshd_config.d/00-00-celliary.conf
         mode: "0644"
         content: |
           PasswordAuthentication no
           KbdInteractiveAuthentication no
           PermitRootLogin no
+          PubkeyAuthentication yes
           PermitEmptyPasswords no
           X11Forwarding no
           AllowAgentForwarding no
@@ -38,3 +39,17 @@
     - name: Check the SSH configuration
       ansible.builtin.command: /usr/sbin/sshd -t
       changed_when: false
+
+    - name: Read the effective SSH settings
+      ansible.builtin.command: /usr/sbin/sshd -T
+      changed_when: false
+      register: celliary_ssh_settings
+
+    - name: Verify the effective policy before reload
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in celliary_ssh_settings.stdout_lines"
+          - "'kbdinteractiveauthentication no' in celliary_ssh_settings.stdout_lines"
+          - "'permitrootlogin no' in celliary_ssh_settings.stdout_lines"
+          - "'pubkeyauthentication yes' in celliary_ssh_settings.stdout_lines"
+        quiet: true

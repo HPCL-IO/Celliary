@@ -16,7 +16,7 @@ pub const NAME: &str = "ops-ansible";
 
 macro_rules! bundle {
     ($($path:literal),* $(,)?) => {
-        &[$(($path, include_str!(concat!("../../../ansible/", $path)))),*]
+        &[$(($path, include_str!(concat!("../ansible/", $path)))),*]
     };
 }
 

@@ -1,4 +1,46 @@
+use clap::ValueEnum;
 use russh::ChannelMsg;
+use russh::keys::{PrivateKey, PrivateKeyWithHashAlg};
+use std::path::Path;
+use std::time::Duration;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum SshPolicy {
+    KeysOnly,
+    Preserve,
+}
+
+#[derive(clap::Args, Clone, Debug)]
+pub struct Policy {
+    #[arg(long, default_value="5", value_parser = rtt_limit, help="Maximum mean round trip inside a cell in milliseconds")]
+    pub max_rtt_ms: f64,
+    #[arg(
+        long,
+        value_enum,
+        default_value = "keys-only",
+        help = "Verify admin access and disable password and root login, or leave SSH settings unchanged"
+    )]
+    pub ssh_policy: SshPolicy,
+}
+
+fn rtt_limit(text: &str) -> Result<f64, String> {
+    text.parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .ok_or_else(|| "expected a finite positive RTT in milliseconds".into())
+}
+
+pub fn identity(path: &Path) -> Result<Arc<PrivateKey>, String> {
+    russh::keys::load_secret_key(path, None)
+        .map(Arc::new)
+        .map_err(|e| format!("cannot read SSH identity {}: {e}", path.display()))
+}
+
+pub enum Auth<'a> {
+    Password(&'a str),
+    Key(Arc<PrivateKey>),
+}
+
 use russh::client::{self, Handle};
 use russh::keys::ssh_key::HashAlg;
 use std::sync::Arc;
@@ -60,7 +102,7 @@ pub fn parse_facts(text: &str) -> Result<Facts, String> {
     })
 }
 
-pub const FACTS: &str = "cat /etc/os-release; echo cpu=$(nproc); echo memory_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo); echo disk_kb=$(df -k --output=size / | tail -1 | tr -d ' '); echo virt=$(systemd-detect-virt 2>/dev/null || echo none)";
+pub const FACTS: &str = "cat /etc/os-release; echo cpu=$(nproc); echo memory_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo); echo disk_kb=$(df -k --output=size $(if test -d /var/lib/celliary; then echo /var/lib/celliary; else echo /; fi) | tail -1 | tr -d ' '); echo virt=$(systemd-detect-virt 2>/dev/null || echo none)";
 
 struct Trust {
     fingerprint: Arc<Mutex<Option<String>>>,
@@ -89,6 +131,7 @@ impl client::Handler for Trust {
 
 pub struct Ssh {
     handle: Handle<Trust>,
+    sudo: bool,
     pub fingerprint: String,
 }
 
@@ -102,7 +145,7 @@ impl Ssh {
     pub async fn connect(
         address: &str,
         user: &str,
-        password: &str,
+        auth: Auth<'_>,
         expected: Option<String>,
     ) -> Result<Self, String> {
         let target = if address.contains(':')
@@ -114,23 +157,41 @@ impl Ssh {
             format!("{address}:22")
         };
         let fingerprint = Arc::new(Mutex::new(None));
-        let config = Arc::new(client::Config::default());
-        let mut handle = client::connect(
-            config,
-            target.as_str(),
-            Trust {
-                fingerprint: fingerprint.clone(),
-                expected,
-            },
+        let config = Arc::new(client::Config {
+            inactivity_timeout: Some(Duration::from_secs(300)),
+            keepalive_interval: Some(Duration::from_secs(15)),
+            ..Default::default()
+        });
+        let mut handle = tokio::time::timeout(
+            Duration::from_secs(20),
+            client::connect(
+                config,
+                target.as_str(),
+                Trust {
+                    fingerprint: fingerprint.clone(),
+                    expected,
+                },
+            ),
         )
         .await
+        .map_err(|_| format!("timeout connecting to {target}"))?
         .map_err(|e| format!("cannot connect to {target}: {e}"))?;
-        let auth = handle
-            .authenticate_password(user, password)
-            .await
-            .map_err(|e| format!("login failed: {e}"))?;
-        if !matches!(auth, russh::client::AuthResult::Success) {
-            return Err("the server refused the password".into());
+        let result = match auth {
+            Auth::Password(pw) => handle.authenticate_password(user, pw).await,
+            Auth::Key(key) => {
+                let alg = handle
+                    .best_supported_rsa_hash()
+                    .await
+                    .map_err(|e| e.to_string())?
+                    .flatten();
+                handle
+                    .authenticate_publickey(user, PrivateKeyWithHashAlg::new(key, alg))
+                    .await
+            }
+        }
+        .map_err(|e| format!("login failed: {e}"))?;
+        if !matches!(result, russh::client::AuthResult::Success) {
+            return Err(format!("the server refused login as {user}"));
         }
         let fp = fingerprint
             .lock()
@@ -139,6 +200,7 @@ impl Ssh {
             .unwrap_or_default();
         Ok(Self {
             handle,
+            sudo: user != "root",
             fingerprint: fp,
         })
     }
@@ -149,14 +211,19 @@ impl Ssh {
             .channel_open_session()
             .await
             .map_err(|e| e.to_string())?;
+        let command = if self.sudo {
+            format!("sudo -n -- /bin/bash -c {}", shell_quote(command))
+        } else {
+            format!("/bin/bash -c {}", shell_quote(command))
+        };
         channel
-            .exec(true, command)
+            .exec(true, command.as_str())
             .await
             .map_err(|e| e.to_string())?;
         if let Some(data) = input {
             channel.data(data).await.map_err(|e| e.to_string())?;
-            channel.eof().await.map_err(|e| e.to_string())?;
         }
+        channel.eof().await.map_err(|e| e.to_string())?;
         let mut out = Output {
             status: 255,
             stdout: String::new(),
@@ -209,8 +276,25 @@ pub fn install_packages() -> String {
     )
 }
 
-pub fn sshd_hardening() -> &'static str {
-    "PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n"
+pub async fn check_rtt(ssh: &Ssh, peers: &[String], limit: f64) -> Result<(), String> {
+    if peers.is_empty() {
+        return Ok(());
+    }
+    let rows = parse_rtt(&ssh.must(&rtt_check(peers), None).await?);
+    if rows.len() != peers.len() {
+        return Err("incomplete RTT readings".into());
+    }
+    for (peer, reading) in rows {
+        let ms = reading
+            .ok_or_else(|| format!("no ping reply from {peer}, check routing and iputils-ping"))?;
+        if !ms.is_finite() || ms < 0. || ms > limit {
+            return Err(format!(
+                "mean round trip to {peer} is {ms:.3} ms, limit {limit} ms"
+            ));
+        }
+        println!("  {peer}: {ms:.3} ms (limit {limit} ms)");
+    }
+    Ok(())
 }
 
 pub fn rtt_check(peers: &[String]) -> String {
@@ -219,7 +303,7 @@ pub fn rtt_check(peers: &[String]) -> String {
         .map(|p| shell_quote(p.split(':').next().unwrap_or(p)))
         .collect();
     format!(
-        "for p in {}; do echo \"$p $(ping -c 3 -q $p 2>/dev/null | awk -F/ '/^rtt|^round-trip/ {{print $5}}')\"; done",
+        "for p in {}; do echo \"$p $(LC_ALL=C ping -c 5 -i 0.2 -w 8 -q -- \"$p\" 2>/dev/null | awk -F/ '/^rtt|^round-trip/ {{print $5}}')\"; done",
         list.join(" ")
     )
 }
@@ -302,6 +386,14 @@ mod tests {
             )
             .is_ok()
         );
+    }
+
+    #[test]
+    fn rtt_setting() {
+        for bad in ["NaN", "inf", "0", "-5", ""] {
+            assert!(rtt_limit(bad).is_err())
+        }
+        assert_eq!(rtt_limit("8.25").unwrap(), 8.25);
     }
 
     #[test]

@@ -1,5 +1,7 @@
 # Pilot runbook: three servers and a build server
 
+For a private first cell, [automated installation](bootstrap.md) handles the host setup, keys, journal and agents. The manual procedure below also covers the transition to OpenZiti.
+
 How to bring up a first comb on plain rented servers: one cell of three servers on three sites, a build server next to it, and off-site backup storage at another provider. The sizes are an estimate for a few hundred users of one application; they have not been load tested. [operations.md](operations.md) is the general guide; this page is the order of work for the pilot.
 
 ## 1. What to order

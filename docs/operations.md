@@ -9,7 +9,7 @@ How to create a comb, add servers, deploy applications and watch them. [specific
 | Operating system | Debian 13 or Ubuntu 24.04, with Podman 5 and systemd |
 | Size | 2 CPU, 2 GB memory and 20 GB disk at least |
 | Cell | Three sites, each a separate data centre or at least a separate physical host |
-| Round trip | 5 ms or less between the servers of a cell |
+| Round trip | 5 ms by default, adjustable with `--max-rtt-ms` |
 | Voters | One voter on each site of a cell |
 
 ## Create a comb
@@ -167,20 +167,19 @@ With the firewall on, the panel port is closed until you open it. Reach it throu
 
 ```sh
 celliary join --address 203.0.113.7 --server madrid-b-2 --cell madrid --site madrid-b \
-  --roles worker --admin-ssh-key ~/.ssh/id_ed25519.pub --binary target/x86_64-unknown-linux-gnu/release/celliary
+  --roles worker --host-key "$HOST_KEY" --admin-identity ~/.ssh/id_ed25519 --binary target/x86_64-unknown-linux-gnu/release/celliary
 ```
 
 `join` asks for the provider's root password and uses it once. It then:
 
 1. Checks the system, the size and the round trip to the cell.
-2. Installs the binary, creates the node key on the server and creates the user `celliary-admin` with your SSH key.
+2. Sets up and verifies `celliary-admin`, applies the SSH policy, installs the binary and creates the node key.
 3. Installs `ansible-core` from the distribution's mirror if it is missing, so the base playbook can run on the agent's first start.
 4. Writes the agent config and unit, records the server in the journal and starts the agent.
-5. Turns off password and root login over SSH.
 
 Until the new server is on OpenZiti, the others keep the node API open to its address, so it can fetch the journal and enrol.
 
-Pass `--host-key SHA256:…` to check the server's host key, and `--password-file` to read the password from a file instead of asking.
+Set `HOST_KEY` to the verified SHA256 fingerprint. Supply `--password-file` to read the initial password from a file, or `--identity` for key authentication. The installer verifies a fresh login with sudo as `celliary-admin` before disabling root and password login. Use `--ssh-policy preserve` to leave the SSH daemon and firewall alone. See [automated installation](bootstrap.md) for policy details.
 
 ## Deploy an application
 

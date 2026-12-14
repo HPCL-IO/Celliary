@@ -273,7 +273,7 @@ fn the_base_system_applies_on_debian_13_and_ubuntu_24_04() {
         assert_eq!(second.failed, 0, "{image}");
         let (_, files) = exec(
             name,
-            "cat /etc/ssh/sshd_config.d/10-celliary.conf /etc/apt/apt.conf.d/52celliary-unattended-upgrades /etc/systemd/journald.conf.d/90-celliary.conf; dpkg -l podman nftables chrony wireguard-tools unattended-upgrades | grep -c '^ii'; sshd -T 2>/dev/null | grep -i '^passwordauthentication'",
+            "cat /etc/ssh/sshd_config.d/00-00-celliary.conf /etc/apt/apt.conf.d/52celliary-unattended-upgrades /etc/systemd/journald.conf.d/90-celliary.conf; dpkg -l podman nftables chrony wireguard-tools unattended-upgrades | grep -c '^ii'; sshd -T 2>/dev/null | grep -i '^passwordauthentication'",
         );
         assert!(files.contains("PasswordAuthentication no"), "{files}");
         assert!(files.contains("Automatic-Reboot \"false\""), "{files}");

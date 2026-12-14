@@ -1,6 +1,6 @@
 # Services: etcd, PostgreSQL, S3, queues, caches, GreptimeDB and backups
 
-How the `services` duty runs the bundled data services of a comb, backs them up to guardians and hands data over on a takeover. The rules are in [specification.md](specification.md), sections 5, 8, 13, 14 and 18. The code is in `crates/celliary-services`; the panel API is in `crates/celliary-panel/src/api_services.rs`; the PostgreSQL image is in `deploy/images/postgres-patroni`.
+How the `services` duty runs the bundled data services of a comb, backs them up to guardians and hands data over on a takeover. The rules are in [specification.md](specification.md), sections 5, 8, 13, 14 and 18. The code is in `crates/celliary-services`; the panel API is in `crates/celliary-panel/src/api_services.rs`; the PostgreSQL image is in `crates/celliary-services/images/postgres-patroni`.
 
 ## How it works
 
@@ -19,7 +19,7 @@ How the `services` duty runs the bundled data services of a comb, backs them up 
 ## PostgreSQL with Patroni
 
 - PostgreSQL runs only when a manifest has `[database.<name>] kind = "postgresql"`. There is one Patroni cluster per level per cell, on the three voters (`celliary-services-pg-<cell>-<level>`, scope `<cell>-<level>`).
-- Image `localhost/celliary-postgres-patroni:19`: PostgreSQL 19 with Patroni 4.1.5, pgBackRest 2.60.1 and python3-etcd. The recipe (`deploy/images/postgres-patroni`) is built into the agent. Set `images.postgres` to a registry image to skip what follows.
+- Image `localhost/celliary-postgres-patroni:19`: PostgreSQL 19 with Patroni 4.1.5, pgBackRest 2.60.1 and python3-etcd. The recipe (`crates/celliary-services/images/postgres-patroni`) is built into the agent. Set `images.postgres` to a registry image to skip what follows.
 - **One build per comb.** Servers share the image over the node API instead of each building it:
   - A server that has the image keeps an archive of it (`podman save | gzip -1`) at `<data_root>/images/<image>.tar.gz`, with its size and SHA-256 next to it, and serves it with the duty calls `services/image-info` and `services/image-chunk` (2 MiB per call).
   - A server that needs the image asks the active servers, its own cell first and voters first. It downloads from the first one that has an archive, at most 64 MiB per round, resuming from a `.part` file, checks the SHA-256 and runs `podman load`. A source whose archive does not match is skipped from then on.
