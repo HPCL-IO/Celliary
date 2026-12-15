@@ -1,6 +1,6 @@
 //! The message window and the notification icon live on the entry thread.
 //! Tokio's worker threads keep forwarding traffic while the menu is open.
-use super::{Connected, connect, profile, show};
+use super::desktop::{self, Action, Desktop};
 use std::{
     mem::{size_of, zeroed},
     path::PathBuf,
@@ -223,58 +223,36 @@ impl Drop for Tray {
     }
 }
 
-pub async fn run(mut path: Option<PathBuf>, mut remember: bool) -> Result<(), String> {
-    let Some(mut tray) = Tray::create()? else {
-        return Ok(());
-    };
-    let mut current: Option<Connected> = None;
-    let mut action = OPEN;
-    loop {
-        if action == EXIT {
-            return Ok(());
-        }
-        let pick = action == SWITCH || path.is_none();
-        let selection = if pick { choose() } else { path.clone() };
-        if let Some(file) = selection {
-            let ready = match &current {
-                Some(link) if !pick => link.tunnel.verify().await.is_ok(),
-                _ => false,
-            };
-            if !ready {
-                tray.update("Connecting");
-                match connect(&file, pick || remember).await {
-                    Ok(panel) => {
-                        current = Some(panel);
-                        path = Some(if pick || remember {
-                            profile::saved()
-                        } else {
-                            file
-                        });
-                        remember = false;
-                    }
-                    Err(error) => {
-                        if select_instead(&error) {
-                            action = SWITCH;
-                            continue;
-                        }
-                        if let Some(old) = &current {
-                            tray.update(&old.server);
-                            action = tray.next();
-                            continue;
-                        }
-                        return Ok(());
-                    }
-                }
-            }
-            if let Some(panel) = &current {
-                tray.update(&panel.server);
-                if let Err(e) = show(panel) {
-                    alert(&e);
-                }
-            }
-        } else if current.is_none() {
-            return Ok(());
-        }
-        action = tray.next();
+impl Desktop for Tray {
+    async fn choose(&mut self) -> Option<PathBuf> {
+        choose()
     }
+    async fn choose_identity(&mut self) -> Option<PathBuf> {
+        rfd::FileDialog::new()
+            .set_title("Select this computer's operator SSH private key")
+            .pick_file()
+    }
+    async fn retry(&mut self, error: &str) -> bool {
+        select_instead(error)
+    }
+    async fn notify(&mut self, error: &str) {
+        alert(error)
+    }
+    async fn status(&mut self, text: &str) {
+        self.update(text);
+    }
+    async fn next_action(&mut self) -> Action {
+        match self.next() {
+            OPEN => Action::Open,
+            SWITCH => Action::Switch,
+            _ => Action::Exit,
+        }
+    }
+}
+
+pub async fn run(path: Option<PathBuf>, remember: bool) -> Result<(), String> {
+    if let Some(tray) = Tray::create()? {
+        desktop::serve(tray, path, remember).await;
+    }
+    Ok(())
 }

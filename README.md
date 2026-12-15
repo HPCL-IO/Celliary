@@ -109,7 +109,7 @@ celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/cell
 
 For real servers, start the [graphical setup wizard](docs/setup.md) with `celliary setup` or double-click `celliary.exe` on Windows. See [automated installation](docs/bootstrap.md) for the command-line workflow. The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
 
-For an existing cell, use [Celliary Connect](docs/connect.md). On Windows you can move `celliary-connect.exe` to any folder. Double-click it to open the panel through a private SSH tunnel. The notification area icon lets you reopen the panel, switch profiles or disconnect.
+For an existing cell, use [Celliary Connect](docs/connect.md). Move `celliary-connect.exe` on Windows or `celliary-connect` on Linux to any folder. Launch it to open the panel through a private SSH tunnel. Run it again to reopen the same connection. The tray menu lets you switch profiles or disconnect. Linux also supports desktops without a tray.
 
 ## Documentation
 

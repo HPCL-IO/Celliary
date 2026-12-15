@@ -4,12 +4,26 @@ Use Connect to open an existing private panel from the operator computer. For a 
 
 ## Windows
 
-1. Copy `celliary-connect.exe` into a folder of your choice. You can rename the file. The operator computer needs access to the SSH private key and a browser.
-2. Double-click the executable. On first launch Connect looks for the saved connection and then the default Setup recovery profile. If neither exists, select a trusted `setup-profile.json` from the recovery folder, a kit's `setup.json` alongside its inventory, or a previously saved `connect.json`.
-3. The panel opens in the default browser. To sign in with the initial owner account, enter `owner`, choose **Sign in with a key file**, select `initial/owner.json` and unlock the file. Use the key password only on the expected panel. The root key is separate.
-4. Click the Celliary notification area icon to open the panel again. Double-clicking the executable while it is running also reopens the current connection. Right-click the icon to switch profiles or choose **Disconnect and exit**. Closing a browser tab leaves the tunnel running. Sign out of the panel before disconnecting.
+Copy `celliary-connect.exe` to any folder and double-click it. You can rename it, for example to `Celliary.exe`. No installer or background service is required.
 
-After a restart, double-click the same executable. You can move it between folders on this computer. On a new computer, provision its SSH identity separately and select a trusted profile with the correct absolute key path. Keep recovery files and passwords outside the executable folder.
+## Linux
+
+Extract the Linux archive and run `./celliary-connect` from the extracted folder. You can move the executable anywhere. If the file manager disables launching executables, run `./install-menu.sh` once to put **Celliary Connect** in the applications menu. It copies the client to `~/.local/lib/celliary` and installs a per-user launcher and icon. It requires no root access and does not start the client at login.
+
+On X11 or Wayland the client uses the desktop session bus. File selection uses the desktop portal, with Zenity or KDialog as a fallback. A StatusNotifier tray shows the current voter. On desktops without a tray, keep the Zenity or KDialog window open while connected. On minimal desktops without either dialog tool, use the launcher actions or the following commands to control the running client.
+
+```sh
+./celliary-connect --switch-profile
+./celliary-connect --disconnect
+```
+
+## Open a panel
+
+1. On first launch Connect looks for the saved connection and then the default Setup recovery profile. If neither exists, select a trusted `setup-profile.json` from the recovery folder, a kit's `setup.json` alongside its inventory, or a previously saved `connect.json`.
+2. The panel opens in the default browser. To sign in with the initial owner account, enter `owner`, choose **Sign in with a key file**, select `initial/owner.json` and unlock the file. Use the key password only on the expected panel. The root key is separate.
+3. Run the client again to reopen the panel through the current connection. Use the tray menu or dialog to switch profiles or choose **Disconnect and exit**. Closing a browser tab leaves the tunnel running. Sign out of the panel before disconnecting.
+
+After a restart, launch the same executable. On a new computer, provision its SSH identity separately. If the original path is missing or belongs to a different OS, the graphical client asks you to select the local operator SSH private key. The imported settings are saved only after successful verification. The owner sign-in file and SSH identity serve different purposes. Keep recovery files and passwords outside the executable folder.
 
 ## Connection profile
 
@@ -19,7 +33,7 @@ A kit import uses `inventory.toml` and, when present, `plan.toml` to select vote
 
 ## Install or build
 
-The `celliary` package ships both programs. Install just the standalone client with `cargo install celliary --locked --bin celliary-connect`. From a checkout, run `cargo build --release --locked -p celliary --bin celliary-connect`. The result is in `target/release`. The Windows build uses the Windows SDK resource compiler to embed the icon.
+The `celliary` package includes Connect for both platforms. Install just the standalone client with `cargo install celliary --locked --bin celliary-connect`. From a checkout, run `cargo build --release --locked -p celliary --bin celliary-connect`. The result is in `target/release`. The Windows build uses the Windows SDK resource compiler to embed the icon. To package a Linux release with the menu installer, run `sh deploy/connect/package-linux.sh` in the workspace root after the release build. The archive appears in `output/`.
 
 To validate a profile and remember it for future launches, run the following command with the appropriate path.
 
@@ -27,4 +41,4 @@ To validate a profile and remember it for future launches, run the following com
 celliary-connect --profile /path/to/setup-profile.json --remember --check
 ```
 
-A failed check leaves the saved connection unchanged. Omit `--remember` for a one-time check. On other desktop platforms Connect opens the browser and runs in the foreground until interrupted. Use `--no-open` for a foreground tunnel without browser launch. Connect keeps panel authentication separate from the SSH tunnel.
+A failed check leaves the saved connection unchanged. Omit `--remember` for a one-time check. Without a graphical Linux session, Connect runs in the foreground until interrupted. For command-line checks the profile must already contain an absolute local SSH key path. Use `--no-open` for a foreground tunnel without browser launch. Connect keeps panel authentication separate from the SSH tunnel.

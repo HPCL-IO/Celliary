@@ -67,6 +67,15 @@ fn has_vote(roles: &[String]) -> bool {
 
 impl Profile {
     pub fn load(file: &Path) -> Result<Self, String> {
+        let profile = Self::metadata(file)?;
+        if !profile.identity.is_absolute() {
+            return Err("The profile needs an absolute path to the operator SSH key.".into());
+        }
+        Ok(profile)
+    }
+
+    /// Validate the destination before the desktop asks for a local SSH identity.
+    pub fn metadata(file: &Path) -> Result<Self, String> {
         let mut profile:Self=serde_json::from_str(&read(file)?).map_err(|_|"Choose a Celliary setup.json, setup-profile.json or connect.json with an operator SSH key path.")?;
         if file.file_name().is_some_and(|s| s == "setup.json") && profile.hosts.is_empty() {
             let base = file.parent().ok_or("Missing kit directory.")?;
@@ -88,9 +97,6 @@ impl Profile {
         profile
             .hosts
             .retain(|h| h.roles.is_empty() || has_vote(&h.roles));
-        if !profile.identity.is_absolute() {
-            return Err("The profile needs an absolute path to the operator SSH key.".into());
-        }
         if profile.hosts.is_empty() {
             return Err("The profile has no panel voters.".into());
         }
