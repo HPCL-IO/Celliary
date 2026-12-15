@@ -1,6 +1,6 @@
 [package]
 name = "celliary"
-version = "1.4.0"
+version = "1.5.0"
 default-run = "celliary"
 edition.workspace = true
 rust-version.workspace = true

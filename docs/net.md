@@ -2,6 +2,27 @@
 
 How the `net` duty builds the OpenZiti network of a comb and the WireGuard fast tunnels inside cells. The rules are in [specification.md](specification.md), sections 3, 5 (join step 4), 7 and 11. The code is in `crates/celliary-net`; the panel API is in `crates/celliary-panel/src/api_net.rs`.
 
+## Private networks during bootstrap
+
+Setup starts agents with `net.enabled = false`. In this mode the Network page
+and `celliary network` show observations for the connected cell. OpenZiti
+enrolment and changes to managed tunnels are unavailable in this view.
+The existing `GET /api/v1/net/status` response contains `private_network`.
+The separate `/net/tunnels` collection remains the list of managed tunnels.
+
+Each agent samples `wg-mesh` every ten seconds. It matches individual IPv4
+and IPv6 host routes to server addresses. WireGuard keys stay on that server.
+An active voter in the same cell can request the latest sample. A link is
+healthy when both interfaces are up and both handshakes are at most three
+minutes old. Missing, unreadable and expired reports appear separately.
+Samples and latency observations expire after 45 seconds. Received and sent
+bytes are cumulative peer counters and can reset when the interface restarts.
+
+On a private LAN without `wg-mesh`, the panel uses recent round-trip
+measurements from each server. It never changes routing or keys to test
+connectivity. On an older agent without these reports the panel asks for
+an agent update. Upgrade the agents and the web assets together.
+
 ## What it does
 
 ### Controllers

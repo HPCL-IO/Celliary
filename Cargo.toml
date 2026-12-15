@@ -54,7 +54,7 @@ celliary-trust = { path = "crates/celliary-trust", version = "=1.1.0" }
 celliary-manifest = { path = "crates/celliary-manifest", version = "=1.1.0" }
 celliary-net = { path = "crates/celliary-net", version = "=1.1.0" }
 celliary-obs = { path = "crates/celliary-obs", version = "=1.1.0" }
-celliary-agent = { path = "crates/celliary-agent", version = "=1.1.0" }
+celliary-agent = { path = "crates/celliary-agent", version = "=1.2.0" }
 celliary-cell = { path = "crates/celliary-cell", version = "=1.1.0" }
 celliary-sdk = { path = "crates/celliary-sdk", version = "=1.1.0" }
 celliary-duty = { path = "crates/celliary-duty", version = "=1.1.0" }

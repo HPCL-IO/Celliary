@@ -133,7 +133,7 @@ For an existing cell, use [Celliary Connect](docs/connect.md). Move `celliary-co
 | `celliary bootstrap` | Provisions the first cell from an SSH inventory and verifies agent health. |
 | `celliary join` | Adds a server to an existing cell over SSH with key or password authentication. |
 | `celliary login`, `logout`, `password` | Signs in to a panel API with a key file, or with a password and a one-time code. |
-| `celliary status`, `journal` | Cells, alerts, the split banner; the audit log. |
+| `celliary status`, `network`, `journal` | Cell health, [network status](docs/net.md), alerts and the audit log. |
 | `celliary deploy`, `act`, `failover`, `root-sign` | Changes the comb. Every change shows its consequences first. |
 | `celliary grafana` | Writes Grafana provisioning for the GreptimeDB store. |
 | `celliary demo` | A local comb for trying Celliary. |

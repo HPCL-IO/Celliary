@@ -2,6 +2,7 @@ pub mod clock;
 pub mod config;
 pub mod http;
 pub mod icmp;
+mod mesh;
 pub mod node;
 pub mod obs;
 pub mod probe;

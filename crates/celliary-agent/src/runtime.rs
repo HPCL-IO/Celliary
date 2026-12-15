@@ -65,6 +65,9 @@ pub fn net_config(cfg: &AgentConfig) -> celliary_net::duty::Config {
 pub fn duties_from(cfg: &AgentConfig) -> Vec<Arc<dyn Duty>> {
     let mut out = Vec::new();
     out.extend(celliary_net::duty::duties(&net_config(cfg)));
+    if !cfg.net.enabled {
+        out.push(Arc::new(crate::mesh::Observer::default()));
+    }
     out.extend(celliary_secrets::duties(&cfg.secrets));
     out.extend(celliary_services::duties(&cfg.services));
     out.extend(celliary_ops::duties(&cfg.ops));

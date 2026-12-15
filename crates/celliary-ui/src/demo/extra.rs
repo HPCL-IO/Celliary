@@ -1106,6 +1106,7 @@ impl World {
             }
         }
         NetStatus {
+            private_network: None,
             simulated: false,
             applier: Some(self.me.server.clone()),
             seats,

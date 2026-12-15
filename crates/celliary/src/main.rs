@@ -106,6 +106,8 @@ enum Command {
     Logout,
     #[command(about = "Cells, alerts and the split banner")]
     Status,
+    #[command(about = "Show the connected cell's network status as JSON")]
+    Network,
     #[command(about = "The audit log")]
     Journal {
         #[arg(long, default_value_t = 30)]
@@ -545,6 +547,10 @@ async fn run(cli: Cli) -> Result<(), String> {
             }
             client::forget_session();
             println!("signed out");
+        }
+        Command::Network => {
+            let status = Api::from_session()?.get("/api/v1/net/status").await?;
+            println!("{status:#}");
         }
         Command::Status => {
             let api = Api::from_session()?;

@@ -7,6 +7,8 @@ use crate::ui::parts::*;
 use crate::ui::shell::Page;
 use leptos::prelude::*;
 
+mod private;
+
 const NET_KINDS: &[&str] = &[
     "ziti_enrolled",
     "server_join",
@@ -51,8 +53,24 @@ fn tunnel_health(t: &NetTunnel) -> &'static str {
 
 #[component]
 pub fn NetworkPage() -> impl IntoView {
-    let c = ctx();
     let status = fetch_on::<NetStatus>(|| Some("/net/status".into()), Every::SlowOr(NET_KINDS));
+    let managed = Memo::new(move |_| {
+        status.with(|s| {
+            s.err.is_none() && s.data.as_ref().is_some_and(|d| d.private_network.is_none())
+        })
+    });
+    move || {
+        if managed.get() {
+            view! { <ManagedNetwork status=status /> }.into_any()
+        } else {
+            view! { <private::PrivatePage status=status /> }.into_any()
+        }
+    }
+}
+
+#[component]
+fn ManagedNetwork(status: RwSignal<Load<NetStatus>>) -> impl IntoView {
+    let c = ctx();
     let tunnels =
         fetch_on::<Vec<NetTunnel>>(|| Some("/net/tunnels".into()), Every::SlowOr(TUNNEL_KINDS));
     let tab = routed_tab(Route::Network, "ziti");
@@ -72,7 +90,15 @@ pub fn NetworkPage() -> impl IntoView {
                 <button class="btn sm primary" on:click=move |_| c.open(acts::device_token())><Icon name="key" />"Enrol a device"</button>
             })
         >
-            <NetKpis status=status tunnels=tunnels />
+            {move || tunnels.with(|t| {
+                if let Some(e) = &t.err {
+                    view! { <ErrorNote err=e.clone() what="Tunnel reports are unavailable." /> }.into_any()
+                } else if t.data.is_none() {
+                    view! { <Skeleton lines=1 /> }.into_any()
+                } else {
+                    view! { <NetKpis status=status tunnels=tunnels /> }.into_any()
+                }
+            })}
             <Tabs label="Network" tabs=vec![("ziti", "OpenZiti".to_string()), ("tunnels", n_tunnels())] active=tab />
             {move || match tab.get() {
                 "tunnels" => view! { <TunnelsView tunnels=tunnels /> }.into_any(),

@@ -957,6 +957,7 @@ pub struct NetApply {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NetStatus {
+    pub private_network: Option<PrivateNetwork>,
     pub simulated: bool,
     pub applier: Option<String>,
     pub seats: Vec<NetSeat>,
@@ -968,6 +969,33 @@ pub struct NetStatus {
     pub enrolled_servers: Vec<String>,
     pub last_apply: Option<NetApply>,
     pub errors: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PrivateNetwork {
+    pub cell: String,
+    pub wireguard: bool,
+    pub servers: Vec<MeshServer>,
+    pub links: Vec<[MeshEnd; 2]>,
+    pub at_ms: u64,
+    pub handshake_limit_ms: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MeshServer {
+    pub server: String,
+    pub interface: String,
+    pub at_ms: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MeshEnd {
+    pub server: String,
+    pub status: String,
+    pub rtt_ms: Option<f64>,
+    pub handshake_ms: Option<u64>,
+    pub rx: Option<u64>,
+    pub tx: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
