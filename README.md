@@ -109,6 +109,8 @@ celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/cell
 
 For real servers, start the [graphical setup wizard](docs/setup.md) with `celliary setup` or double-click `celliary.exe` on Windows. See [automated installation](docs/bootstrap.md) for the command-line workflow. The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
 
+For an existing cell, use [Celliary Connect](docs/connect.md). On Windows you can move `celliary-connect.exe` to any folder. Double-click it to open the panel through a private SSH tunnel. The notification area icon lets you reopen the panel, switch profiles or disconnect.
+
 ## Documentation
 
 | Document | What it covers |
@@ -126,6 +128,7 @@ For real servers, start the [graphical setup wizard](docs/setup.md) with `cellia
 |---|---|
 | `celliary init` | Creates a comb from a plan: cells, sites, the first servers, the owner. Signs the first journal entries with the root key. |
 | `celliary agent` | Runs on every server: journal, gossip, cell controller, containers, Envoy, firewall, clock repair, telemetry. On voters it also serves the panel. |
+| `celliary-connect` | Opens an existing voter panel over SSH and keeps the connection available. |
 | `celliary setup` | Opens the local wizard for host preparation, the first cell, server admission and private panel access. |
 | `celliary bootstrap` | Provisions the first cell from an SSH inventory and verifies agent health. |
 | `celliary join` | Adds a server to an existing cell over SSH with key or password authentication. |

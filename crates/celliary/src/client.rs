@@ -10,15 +10,7 @@ pub struct Session {
     pub expires_ms: u64,
 }
 
-pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("CELLIARY_HOME") {
-        return PathBuf::from(dir);
-    }
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".into());
-    PathBuf::from(home).join(".config").join("celliary")
-}
+pub use celliary::config_dir;
 
 fn session_path() -> PathBuf {
     config_dir().join("session.json")

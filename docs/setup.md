@@ -24,6 +24,8 @@ Keep provider console access and backups available. Each operation requires a re
 
 ## Panel and server admission
 
+For daily access use [Celliary Connect](connect.md). You can move the standalone Windows executable without moving the SSH identity or the recovery directory.
+
 Select **Panel**, choose a voter or enter it manually, then select **Connect panel** and **Open panel**. The wizard verifies the pinned SSH key and forwards the remote loopback panel over SSH. Choose **Key file** in the panel and unlock `initial/owner.json` locally. Disconnect when finished.
 
 Select **Add server** in Setup. In a panel opened from Setup, the cell's **Add server** button also selects the cell in the wizard. Review the site and roles. Connect the voter first, then supply the new host credentials, an unused private IP, the current operator SSH key and an administrator key file. The wizard signs a login challenge locally, checks admission and asks for confirmation. A plan requiring additional root or split approval stops for review.

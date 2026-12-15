@@ -1,0 +1,30 @@
+# Celliary Connect
+
+Use Connect to open an existing private panel from the operator computer. For a first installation or to admit servers, open [Celliary Setup](setup.md).
+
+## Windows
+
+1. Copy `celliary-connect.exe` into a folder of your choice. You can rename the file. The operator computer needs access to the SSH private key and a browser.
+2. Double-click the executable. On first launch Connect looks for the saved connection and then the default Setup recovery profile. If neither exists, select a trusted `setup-profile.json` from the recovery folder, a kit's `setup.json` alongside its inventory, or a previously saved `connect.json`.
+3. The panel opens in the default browser. To sign in with the initial owner account, enter `owner`, choose **Sign in with a key file**, select `initial/owner.json` and unlock the file. Use the key password only on the expected panel. The root key is separate.
+4. Click the Celliary notification area icon to open the panel again. Double-clicking the executable while it is running also reopens the current connection. Right-click the icon to switch profiles or choose **Disconnect and exit**. Closing a browser tab leaves the tunnel running. Sign out of the panel before disconnecting.
+
+After a restart, double-click the same executable. You can move it between folders on this computer. On a new computer, provision its SSH identity separately and select a trusted profile with the correct absolute key path. Keep recovery files and passwords outside the executable folder.
+
+## Connection profile
+
+Connect saves the voter list, host fingerprints, SSH identity path and optional cell ID in `~/.config/celliary/connect.json`. `CELLIARY_HOME` overrides the configuration directory. No owner, root or SSH key contents, account passwords or session tokens are written into this file. Treat its integrity as important because it identifies trusted servers.
+
+A kit import uses `inventory.toml` and, when present, `plan.toml` to select voters. Use an absolute identity path. If the kit inventory changes, choose **Switch profile** to import it again. On startup Connect tries candidates in order. A candidate must accept the operator key as `celliary-admin`, match its pinned host key, and report the expected server and configured cell through the panel health endpoint. The listener binds only to a random port on 127.0.0.1 and forwards to the voter's loopback port 7400. No remote shell or sudo command is required. Each reconnection can have a different port.
+
+## Install or build
+
+The `celliary` package ships both programs. Install just the standalone client with `cargo install celliary --locked --bin celliary-connect`. From a checkout, run `cargo build --release --locked -p celliary --bin celliary-connect`. The result is in `target/release`. The Windows build uses the Windows SDK resource compiler to embed the icon.
+
+To validate a profile and remember it for future launches, run the following command with the appropriate path.
+
+```sh
+celliary-connect --profile /path/to/setup-profile.json --remember --check
+```
+
+A failed check leaves the saved connection unchanged. Omit `--remember` for a one-time check. On other desktop platforms Connect opens the browser and runs in the foreground until interrupted. Use `--no-open` for a foreground tunnel without browser launch. Connect keeps panel authentication separate from the SSH tunnel.
