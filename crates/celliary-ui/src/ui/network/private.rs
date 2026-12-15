@@ -26,7 +26,7 @@ fn pair_row(pair: [MeshEnd; 2], mesh: bool) -> impl IntoView {
     let (tone, label) = health(&pair);
     let [a, b] = pair;
     let clock = ctx().clock;
-    let rtt = |e: &MeshEnd| e.rtt_ms.map(fmt::ms).unwrap_or_else(|| "—".into());
+    let rtt = |ms: Option<f64>| ms.map(fmt::ms).unwrap_or_else(|| "—".into());
     let age = move |t: Option<u64>| {
         t.map(|v| fmt::ago(v, clock.get()))
             .unwrap_or_else(|| "—".into())
@@ -35,7 +35,7 @@ fn pair_row(pair: [MeshEnd; 2], mesh: bool) -> impl IntoView {
         <tr>
             <td class="nowrap"><ServerLink id=a.server /><br/><ServerLink id=b.server /></td>
             <td class="nowrap"><span class="chip-row"><span class=format!("dot s-{tone}")></span>{label}</span></td>
-            <td class="num nowrap">{rtt(&a)}<br/>{rtt(&b)}</td>
+            <td class="num nowrap">{rtt(a.rtt_ms)}<br/>{rtt(b.rtt_ms)}</td>
             {mesh.then(|| view! {
                 <td class="num nowrap">{move || age(a.handshake_ms)}<br/>{move || age(b.handshake_ms)}</td>
                 <td class="num nowrap">{measured(a.rx)}<br/>{measured(b.rx)}</td>
