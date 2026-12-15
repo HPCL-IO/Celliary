@@ -141,6 +141,41 @@ fn CellStatus(card: Memo<Option<CellCard>>) -> impl IntoView {
     }
 }
 
+fn request_setup(cell: &str) -> bool {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else {
+        return false;
+    };
+    if window.location().hostname().ok().as_deref() != Some("127.0.0.1") {
+        return false;
+    }
+    let Some(port) = window
+        .location()
+        .search()
+        .ok()
+        .and_then(|s| s.strip_prefix("?setup=")?.parse::<u16>().ok())
+    else {
+        return false;
+    };
+    let Some(parent) = window.opener().ok().and_then(|v| {
+        (!v.is_null() && !v.is_undefined()).then(|| v.unchecked_into::<web_sys::Window>())
+    }) else {
+        return false;
+    };
+    if parent.closed().unwrap_or(true) {
+        return false;
+    }
+    let target = format!("http://127.0.0.1:{port}");
+    if parent
+        .post_message(&format!("celliary:join:{cell}").into(), &target)
+        .is_err()
+    {
+        return false;
+    }
+    let _ = parent.focus();
+    true
+}
+
 #[component]
 fn CellActions(card: Memo<Option<CellCard>>) -> impl IntoView {
     let c = ctx();
@@ -188,6 +223,7 @@ fn CellActions(card: Memo<Option<CellCard>>) -> impl IntoView {
                 && x.as_ref().is_some_and(|x| x.served_by.is_none())
         })
     });
+    let setup = RwSignal::new(false);
     let quarantined =
         Memo::new(move |_| card.with(|x| x.as_ref().is_some_and(|x| x.quarantined.is_some())));
     view! {
@@ -195,6 +231,7 @@ fn CellActions(card: Memo<Option<CellCard>>) -> impl IntoView {
             <Show when=move || lost.get()>
                 <button class="btn danger sm" on:click=failover><Icon name="shield" />"Fail over to a guardian"</button>
             </Show>
+            <button class="btn sm" on:click=move |_| { setup.set(!request_setup(&get().id) && !setup.get_untracked()); }><Icon name="plus" />"Add server"</button>
             <button class="btn sm" on:click=pick><Icon name="shield" />"Guardians"</button>
             {move || if quarantined.get() {
                 view! { <button class="btn sm" on:click=move |_| c.open(acts::release_cell(&get().id))><Icon name="check" />"Release"</button> }.into_any()
@@ -207,6 +244,12 @@ fn CellActions(card: Memo<Option<CellCard>>) -> impl IntoView {
                 let st = c.state.get_untracked().unwrap_or_default();
                 c.open(acts::drill_any(&st, Some(&get().id)))
             }><Icon name="zap" />"Drill"</button>
+            <Show when=move || setup.get()>
+                <div class="small">
+                    <p>"Open Celliary Setup on your operator computer, connect this voter and select Add server. Use the desktop launcher or run " <code>"celliary setup"</code> "."</p>
+                    <p>"Target cell " <code>{move || get().id}</code> ". SSH credentials stay on the operator computer."</p>
+                </div>
+            </Show>
         </div>
     }
 }

@@ -107,7 +107,7 @@ podman compose up -d
 celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/celliary-ui/dist
 ```
 
-For a first cell on real servers, follow [automated installation](docs/bootstrap.md). The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
+For real servers, start the [graphical setup wizard](docs/setup.md) with `celliary setup` or double-click `celliary.exe` on Windows. See [automated installation](docs/bootstrap.md) for the command-line workflow. The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
 
 ## Documentation
 
@@ -126,6 +126,7 @@ For a first cell on real servers, follow [automated installation](docs/bootstrap
 |---|---|
 | `celliary init` | Creates a comb from a plan: cells, sites, the first servers, the owner. Signs the first journal entries with the root key. |
 | `celliary agent` | Runs on every server: journal, gossip, cell controller, containers, Envoy, firewall, clock repair, telemetry. On voters it also serves the panel. |
+| `celliary setup` | Opens the local wizard for host preparation, the first cell, server admission and private panel access. |
 | `celliary bootstrap` | Provisions the first cell from an SSH inventory and verifies agent health. |
 | `celliary join` | Adds a server to an existing cell over SSH with key or password authentication. |
 | `celliary login`, `logout`, `password` | Signs in to a panel API with a key file, or with a password and a one-time code. |

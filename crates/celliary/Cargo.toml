@@ -1,6 +1,6 @@
 [package]
 name = "celliary"
-version.workspace = true
+version = "1.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -39,6 +39,10 @@ sha2.workspace = true
 hex.workspace = true
 rand.workspace = true
 rpassword = "7"
-
-[dev-dependencies]
+axum.workspace = true
+webbrowser = "1"
+zeroize.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15", default-features = false }

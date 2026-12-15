@@ -599,6 +599,10 @@ pub fn SignIn() -> impl IntoView {
                         tabindex="-1"
                         on:change=key_chosen
                     />
+                    <details class="muted small">
+                        <summary>"Install a cell or connect a server"</summary>
+                        <p>"Open Celliary Setup on your computer, or run " <code>"celliary setup"</code> ". Select First cell, Add server or Panel to connect over SSH."</p>
+                    </details>
                     <p class="signin-foot muted small">
                         "A key file is opened in this browser and never uploaded. "
                         <a href="?demo=1">"Try the demo"</a>

@@ -201,56 +201,69 @@ enum Command {
         out: PathBuf,
     },
     #[command(about = "Join a server over SSH with a key or provider password")]
-    Join {
-        #[arg(long, help = "Address of the new server, as host or host:port for SSH")]
-        address: String,
-        #[arg(long, help = "Id of the new server, such as madrid-a-3")]
-        server: String,
-        #[arg(long, help = "Cell the server joins")]
-        cell: String,
-        #[arg(long, help = "Site of the cell the server stands in")]
-        site: String,
+    Join(JoinArgs),
+    #[command(about = "Open the private graphical installer and panel launcher on this computer")]
+    Setup {
         #[arg(
             long,
-            default_value = "worker",
-            help = "Comma-separated roles: voter, worker, entry, spare"
+            help = "Directory with an existing inventory, plan, Linux agent and panel"
         )]
-        roles: String,
-        #[arg(long, default_value = "root")]
-        ssh_user: String,
-        #[arg(long, help = "Read the SSH password from this file instead of asking")]
-        password_file: Option<PathBuf>,
-        #[arg(long, help = "Expected SSH host key fingerprint (SHA256:...)")]
-        host_key: Option<String>,
-        #[arg(long, help = "Your SSH public key for the admin user")]
-        admin_ssh_key: Option<PathBuf>,
-        #[arg(
-            long,
-            help = "Private SSH key for admin verification (defaults to the path without .pub)"
-        )]
-        admin_identity: Option<PathBuf>,
-        #[arg(
-            long,
-            conflicts_with = "password_file",
-            help = "Private SSH key for initial login instead of a password"
-        )]
-        identity: Option<PathBuf>,
-        #[command(flatten)]
-        policy: join::Policy,
-        #[arg(long, help = "The celliary binary built for Linux")]
-        binary: PathBuf,
-        #[arg(long, help = "Agent addresses of the cell to start from")]
-        bootstrap: Vec<String>,
-        #[arg(
-            long,
-            help = "GreptimeDB address for the new server's metrics and logs"
-        )]
-        greptime: Option<String>,
-        #[arg(long, help = "Do not ask before installing")]
-        yes: bool,
+        kit: Option<PathBuf>,
+        #[arg(long, help = "Print the private local URL without starting a browser")]
+        no_open: bool,
     },
     #[command(about = "Upgrade Celliary on every server, cell by cell in waves")]
     Upgrade(upgrade::UpgradeArgs),
+}
+
+#[derive(clap::Args)]
+struct JoinArgs {
+    #[arg(long, help = "Address of the new server, as host or host:port for SSH")]
+    address: String,
+    #[arg(long, help = "Id of the new server, such as madrid-a-3")]
+    server: String,
+    #[arg(long, help = "Cell the server joins")]
+    cell: String,
+    #[arg(long, help = "Site of the cell the server stands in")]
+    site: String,
+    #[arg(
+        long,
+        default_value = "worker",
+        help = "Comma-separated roles: voter, worker, entry, spare"
+    )]
+    roles: String,
+    #[arg(long, default_value = "root")]
+    ssh_user: String,
+    #[arg(long, help = "Read the SSH password from this file instead of asking")]
+    password_file: Option<PathBuf>,
+    #[arg(long, help = "Expected SSH host key fingerprint (SHA256:...)")]
+    host_key: Option<String>,
+    #[arg(long, help = "Your SSH public key for the admin user")]
+    admin_ssh_key: Option<PathBuf>,
+    #[arg(
+        long,
+        help = "Private SSH key for admin verification (defaults to the path without .pub)"
+    )]
+    admin_identity: Option<PathBuf>,
+    #[arg(
+        long,
+        conflicts_with = "password_file",
+        help = "Private SSH key for initial login instead of a password"
+    )]
+    identity: Option<PathBuf>,
+    #[command(flatten)]
+    policy: join::Policy,
+    #[arg(long, help = "The celliary binary built for Linux")]
+    binary: PathBuf,
+    #[arg(long, help = "Agent addresses of the cell to start from")]
+    bootstrap: Vec<String>,
+    #[arg(
+        long,
+        help = "GreptimeDB address for the new server's metrics and logs"
+    )]
+    greptime: Option<String>,
+    #[arg(long, help = "Do not ask before installing")]
+    yes: bool,
 }
 
 fn read_secret(prompt: &str, file: Option<&Path>) -> Result<String, String> {
@@ -494,16 +507,7 @@ async fn run(cli: Cli) -> Result<(), String> {
             let resp = match key_file {
                 Some(path) => {
                     let key = open_key_file(&path, password_file.as_deref())?;
-                    let c = client
-                        .post("/api/v1/login/challenge", &json!({ "admin": admin }))
-                        .await?;
-                    let sig = key.sign_b64(c["message"].as_str().unwrap_or_default().as_bytes());
-                    client
-                        .post(
-                            "/api/v1/login/key",
-                            &json!({ "admin": admin, "nonce": c["nonce"], "signature": sig }),
-                        )
-                        .await?
+                    client.key_login(&admin, &key).await?
                 }
                 None => {
                     let password = read_secret("Password: ", password_file.as_deref())?;
@@ -818,175 +822,277 @@ providers:
             println!("Grafana provisioning written to {}", out.display());
         }
         Command::Upgrade(args) => upgrade::run(args).await?,
-        Command::Join {
-            address,
-            server,
-            cell,
-            site,
-            roles,
-            ssh_user,
-            password_file,
-            host_key,
-            admin_ssh_key,
-            admin_identity,
-            identity,
-            policy,
-            binary,
-            bootstrap,
-            greptime,
-            yes,
-        } => {
-            let api = Api::from_session()?;
-            let roles_list: Vec<String> = roles
-                .split(',')
-                .map(|r| r.trim().to_string())
-                .filter(|r| !r.is_empty())
-                .collect();
-            for r in &roles_list {
-                genesis::role(r)?;
-            }
-            let state = api.get("/api/v1/state").await?;
-            let anchor = state["comb"]["root_public"]
-                .as_str()
-                .ok_or("the comb has no root key yet")?
-                .to_string();
-            let peers: Vec<String> = state["servers"]
-                .as_object()
-                .into_iter()
-                .flatten()
-                .filter(|(_, s)| s["cell"] == cell.as_str())
-                .filter_map(|(_, s)| s["address"].as_str().map(String::from))
-                .collect();
-            let greptime = greptime.or_else(|| {
-                let mut voters: Vec<(&String, &Value)> = state["servers"]
-                    .as_object()
-                    .into_iter()
-                    .flatten()
-                    .filter(|(_, s)| s["cell"] == cell.as_str())
-                    .filter(|(_, s)| {
-                        s["roles"]
-                            .as_array()
-                            .is_some_and(|r| r.iter().any(|x| x == "voter"))
-                    })
-                    .collect();
-                voters.sort_by_key(|(id, _)| id.as_str());
-                voters.first().and_then(|(_, s)| {
-                    let host = s["address"].as_str()?.split(':').next()?.to_string();
-                    Some(format!("http://{host}:4000"))
-                })
-            });
-            let key_path = admin_identity
-                .or_else(|| {
-                    admin_ssh_key
-                        .as_ref()
-                        .filter(|p| p.extension().is_some_and(|v| v == "pub"))
-                        .map(|p| p.with_extension(""))
-                })
-                .or_else(|| identity.clone())
-                .ok_or("supply --admin-identity for SSH verification")?;
-            let key = join::identity(&key_path)?;
-            if let Some(path) = admin_ssh_key {
-                let public = russh::keys::load_public_key(&path).map_err(|e| e.to_string())?;
-                if public.key_data() != key.public_key().key_data() {
-                    return Err("admin public key and private identity do not match".into());
-                }
-            }
-            let bin = std::fs::read(&binary)
-                .map_err(|e| format!("cannot read {}: {e}", binary.display()))?;
-            let password;
-            let auth = if let Some(path) = identity {
-                join::Auth::Key(join::identity(&path)?)
-            } else {
-                if host_key.is_none() {
-                    return Err("pin --host-key before sending a password".into());
-                }
-                password = read_secret(
-                    &format!("Password of {ssh_user}@{address}: "),
-                    password_file.as_deref(),
-                )?;
-                join::Auth::Password(&password)
-            };
-            let ssh = join::Ssh::connect(&address, &ssh_user, auth, host_key).await?;
-            println!("connected; host key {}", ssh.fingerprint);
-            let facts = join::parse_facts(&ssh.must(join::FACTS, None).await?)?;
-            println!(
-                "{} with {} CPU, {} MB memory, {} GB disk, virtualisation {}",
-                facts.os, facts.cpu, facts.memory_mb, facts.disk_gb, facts.virt
-            );
-            join::check_rtt(&ssh, &peers, policy.max_rtt_ms).await?;
-            if !yes
-                && !confirm(&format!(
-                    "Install Celliary on {address} as {server} in {cell}/{site}?"
-                ))?
-            {
-                return Err("cancelled".into());
-            }
-            ssh.must(
-                "test ! -e /var/lib/celliary/node.key && test ! -e /etc/celliary/agent.toml",
-                None,
-            )
-            .await?;
-            access::prepare(&ssh, &address, &key, policy.ssh_policy).await?;
-            ssh.must("install -d -m 755 /usr/local/bin /etc/celliary /var/lib/celliary && cat > /usr/local/bin/celliary.new && chmod 755 /usr/local/bin/celliary.new && mv /usr/local/bin/celliary.new /usr/local/bin/celliary", Some(&bin)).await?;
-            let public_key = ssh.must("test -f /var/lib/celliary/node.key && echo exists || /usr/local/bin/celliary keygen --out /var/lib/celliary/node.key", None).await?;
-            let public_key = if public_key.trim() == "exists" {
-                return Err("this server already has a Celliary node key; remove it first".into());
-            } else {
-                public_key.trim().to_string()
-            };
-            let host = address.split(':').next().unwrap_or(&address).to_string();
-            let mut cfg = AgentConfig {
-                server: server.clone(),
-                cell: cell.clone(),
-                anchor,
-                key_file: PathBuf::from("/var/lib/celliary/node.key"),
-                data_dir: PathBuf::from("/var/lib/celliary"),
-                listen: format!("0.0.0.0:{}", celliary_agent::config::DEFAULT_AGENT_PORT),
-                panel_listen: roles_list
-                    .iter()
-                    .any(|r| r == "voter")
-                    .then(|| format!("0.0.0.0:{}", celliary_agent::config::DEFAULT_PANEL_PORT)),
-                ui_dir: Some(PathBuf::from("/usr/local/share/celliary/ui")),
-                bootstrap: if bootstrap.is_empty() {
-                    peers.clone()
-                } else {
-                    bootstrap
-                },
-                etcd: Vec::new(),
-                greptime,
-                runner: celliary_agent::RunnerKind::Podman,
-                unit_dir: PathBuf::from("/etc/containers/systemd"),
-                apply_firewall: true,
-                repair_clock: true,
-                timing: Default::default(),
-                ..AgentConfig::defaults()
-            };
-            access::configure(&mut cfg, policy.ssh_policy);
-            ssh.must(
-                "umask 077; cat > /etc/celliary/agent.toml",
-                Some(cfg.to_toml().as_bytes()),
-            )
-            .await?;
-            let ansible = ssh.must(&join::install_packages(), None).await?;
-            println!("{}", ansible.trim());
-            ssh.must(
-                "cat > /etc/systemd/system/celliary-agent.service",
-                Some(join::agent_unit().as_bytes()),
-            )
-            .await?;
-            let join_action = json!({
-                "type": "server_join", "server": server, "cell": cell, "site": site, "address": host,
-                "roles": roles_list, "public_key": public_key, "os": facts.os, "cpu": facts.cpu, "memory_mb": facts.memory_mb, "disk_gb": facts.disk_gb,
-            });
-            show_and_act(&api, join_action, true, false, Vec::new()).await?;
-            ssh.must(
-                "systemctl daemon-reload && systemctl enable --now celliary-agent",
-                None,
-            )
-            .await?;
-            println!("{server} joined");
+        Command::Join(args) => enroll(args, &Api::from_session()?, None).await?,
+        Command::Setup { kit, no_open } => bootstrap::wizard::serve(kit, no_open).await?,
+    }
+    Ok(())
+}
+
+struct PrivateJoin {
+    check: bool,
+    private_ip: std::net::Ipv4Addr,
+    password: Option<zeroize::Zeroizing<String>>,
+    ui: Option<Vec<u8>>,
+    require_mount: bool,
+    extension: Option<bootstrap::wizard::mesh::Extension>,
+}
+
+async fn enroll(args: JoinArgs, api: &Api, private: Option<PrivateJoin>) -> Result<(), String> {
+    let JoinArgs {
+        address,
+        server,
+        cell,
+        site,
+        roles,
+        ssh_user,
+        password_file,
+        host_key,
+        admin_ssh_key,
+        admin_identity,
+        identity,
+        policy,
+        binary,
+        bootstrap,
+        greptime,
+        yes,
+    } = args;
+    let roles_list: Vec<String> = roles
+        .split(',')
+        .map(|r| r.trim().to_string())
+        .filter(|r| !r.is_empty())
+        .collect();
+    for r in &roles_list {
+        genesis::role(r)?;
+    }
+    let state = api.get("/api/v1/state").await?;
+    let anchor = state["comb"]["root_public"]
+        .as_str()
+        .ok_or("the comb has no root key yet")?
+        .to_string();
+    let peers: Vec<String> = state["servers"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, s)| s["cell"] == cell.as_str())
+        .filter_map(|(_, s)| s["address"].as_str().map(String::from))
+        .collect();
+    let greptime = greptime.or_else(|| {
+        let mut voters: Vec<(&String, &Value)> = state["servers"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(_, s)| s["cell"] == cell.as_str())
+            .filter(|(_, s)| {
+                s["roles"]
+                    .as_array()
+                    .is_some_and(|r| r.iter().any(|x| x == "voter"))
+            })
+            .collect();
+        voters.sort_by_key(|(id, _)| id.as_str());
+        voters.first().and_then(|(_, s)| {
+            let host = s["address"].as_str()?.split(':').next()?.to_string();
+            Some(format!("http://{host}:4000"))
+        })
+    });
+    let key_path = admin_identity
+        .or_else(|| {
+            admin_ssh_key
+                .as_ref()
+                .filter(|p| p.extension().is_some_and(|v| v == "pub"))
+                .map(|p| p.with_extension(""))
+        })
+        .or_else(|| identity.clone())
+        .ok_or("supply --admin-identity for SSH verification")?;
+    let key = join::identity(&key_path)?;
+    if let Some(path) = admin_ssh_key {
+        let public = russh::keys::load_public_key(&path).map_err(|e| e.to_string())?;
+        if public.key_data() != key.public_key().key_data() {
+            return Err("admin public key and private identity do not match".into());
         }
     }
+    let bin =
+        std::fs::read(&binary).map_err(|e| format!("cannot read {}: {e}", binary.display()))?;
+    let password;
+    let auth = if let Some(path) = identity {
+        join::Auth::Key(join::identity(&path)?)
+    } else if let Some(pw) = private.as_ref().and_then(|p| p.password.as_ref()) {
+        join::Auth::Password(pw)
+    } else {
+        if host_key.is_none() {
+            return Err("pin --host-key before sending a password".into());
+        }
+        password = read_secret(
+            &format!("Password of {ssh_user}@{address}: "),
+            password_file.as_deref(),
+        )?;
+        join::Auth::Password(&password)
+    };
+    let ssh = join::Ssh::connect(&address, &ssh_user, auth, host_key).await?;
+    println!("connected; host key {}", ssh.fingerprint);
+    let facts = join::parse_facts(&ssh.must(join::FACTS, None).await?)?;
+    println!(
+        "{} with {} CPU, {} MB memory, {} GB disk, virtualisation {}",
+        facts.os, facts.cpu, facts.memory_mb, facts.disk_gb, facts.virt
+    );
+    let pending = "test ! -e /var/lib/celliary/node.key && test ! -e /etc/celliary/agent.toml";
+    ssh.must(pending, None).await?;
+    let mut mesh = None;
+    let host = if let Some(p) = &private {
+        if peers.is_empty()
+            || state["servers"].get(&server).is_some()
+            || state["sites"][&site]["cell"] != cell
+        {
+            return Err("Select an existing cell and site, and an unused server ID.".into());
+        }
+        let ip = p.private_ip.to_string();
+        if !p.private_ip.is_private()
+            || state["servers"]
+                .as_object()
+                .is_some_and(|ss| ss.values().any(|s| s["address"] == ip))
+        {
+            return Err("An unused private IPv4 address is required.".into());
+        }
+        if let Some(extension) = &p.extension {
+            let network = extension
+                .inspect(&state, &cell, &key, &address, p.private_ip)
+                .await?;
+            network.check_transport(&ssh, policy.max_rtt_ms).await?;
+            mesh = Some(network);
+        } else {
+            ssh.must(&format!("ip -4 -o address show | grep -Fq ' {ip}/'"), None)
+                .await
+                .map_err(
+                    |_| "Connect this host to the cell network first. Its private IP is missing.",
+                )?;
+        }
+        if p.require_mount {
+            ssh.must("mountpoint -q /var/lib/celliary", None).await?;
+        }
+        if !bin.starts_with(b"\x7fELF") {
+            return Err("Select a Linux agent executable.".into());
+        }
+        ip
+    } else {
+        address.split(':').next().unwrap_or(&address).to_string()
+    };
+    if mesh.is_none() {
+        join::check_rtt(&ssh, &peers, policy.max_rtt_ms).await?;
+    }
+    if let Some(options) = &private {
+        let action = json!({"type":"server_join","server":server,"cell":cell,"site":site,"address":host,"roles":roles_list,
+                "public_key":KeyPair::generate().public_b64(),"os":facts.os,"cpu":facts.cpu,"memory_mb":facts.memory_mb,"disk_gb":facts.disk_gb});
+        let preview = api.preview(&action, false).await?;
+        if preview["error"].is_string()
+            || preview["needs_root"] == true
+            || preview["needs_split_confirmation"] == true
+        {
+            return Err(format!(
+                "Server admission requires review. {}",
+                preview["error"]
+            ));
+        }
+        if options.check {
+            return Ok(());
+        }
+    }
+    if !yes
+        && !confirm(&format!(
+            "Install Celliary on {address} as {server} in {cell}/{site}?"
+        ))?
+    {
+        return Err("cancelled".into());
+    }
+    if private.is_some() {
+        ssh.must(bootstrap::PACKAGES, None).await?;
+        if let Some(ref network) = mesh {
+            network.apply(&ssh).await?;
+            join::check_rtt(&ssh, &peers, policy.max_rtt_ms).await?;
+        }
+    }
+    access::prepare(&ssh, &address, &key, policy.ssh_policy).await?;
+    ssh.must("install -d -m 755 /usr/local/bin /etc/celliary /var/lib/celliary && cat > /usr/local/bin/celliary.new && chmod 755 /usr/local/bin/celliary.new && mv /usr/local/bin/celliary.new /usr/local/bin/celliary", Some(&bin)).await?;
+    let public_key = ssh.must("test -f /var/lib/celliary/node.key && echo exists || /usr/local/bin/celliary keygen --out /var/lib/celliary/node.key", None).await?;
+    let public_key = if public_key.trim() == "exists" {
+        return Err("this server already has a Celliary node key; remove it first".into());
+    } else {
+        public_key.trim().to_string()
+    };
+
+    let mut cfg = AgentConfig {
+        server: server.clone(),
+        cell: cell.clone(),
+        anchor,
+        key_file: PathBuf::from("/var/lib/celliary/node.key"),
+        data_dir: PathBuf::from("/var/lib/celliary"),
+        listen: format!("0.0.0.0:{}", celliary_agent::config::DEFAULT_AGENT_PORT),
+        panel_listen: roles_list
+            .iter()
+            .any(|r| r == "voter")
+            .then(|| format!("0.0.0.0:{}", celliary_agent::config::DEFAULT_PANEL_PORT)),
+        ui_dir: Some(PathBuf::from("/usr/local/share/celliary/ui")),
+        bootstrap: if bootstrap.is_empty() {
+            peers.clone()
+        } else {
+            bootstrap
+        },
+        etcd: Vec::new(),
+        greptime,
+        runner: celliary_agent::RunnerKind::Podman,
+        unit_dir: PathBuf::from("/etc/containers/systemd"),
+        apply_firewall: true,
+        repair_clock: true,
+        timing: Default::default(),
+        ..AgentConfig::defaults()
+    };
+    if let Some(p) = &private {
+        cfg.listen = format!("{}:7401", p.private_ip);
+        cfg.apply_firewall = false;
+        cfg.net.enabled = false;
+        if cfg.panel_listen.is_some() {
+            cfg.panel_listen = Some("127.0.0.1:7400".into());
+            if let Some(bytes) = &p.ui {
+                bootstrap::install_ui(&ssh, bytes).await?;
+            }
+        }
+    }
+    access::configure(&mut cfg, policy.ssh_policy);
+    ssh.must(
+        "umask 077; cat > /etc/celliary/agent.toml",
+        Some(cfg.to_toml().as_bytes()),
+    )
+    .await?;
+    let ansible = ssh.must(&join::install_packages(), None).await?;
+    println!("{}", ansible.trim());
+    let mut unit = if private.as_ref().is_some_and(|p| p.require_mount) {
+        join::agent_unit().replace("[Unit]","[Unit]\nRequiresMountsFor=/var/lib/celliary\nConditionPathIsMountPoint=/var/lib/celliary")
+    } else {
+        join::agent_unit().into()
+    };
+    if mesh.is_some() {
+        unit = unit.replace(
+            "[Unit]",
+            "[Unit]\nRequires=wg-quick@wg-mesh.service\nAfter=wg-quick@wg-mesh.service",
+        );
+    }
+    ssh.must(
+        "cat > /etc/systemd/system/celliary-agent.service",
+        Some(unit.as_bytes()),
+    )
+    .await?;
+    let join_action = json!({
+        "type": "server_join", "server": server, "cell": cell, "site": site, "address": host,
+        "roles": roles_list, "public_key": public_key, "os": facts.os, "cpu": facts.cpu, "memory_mb": facts.memory_mb, "disk_gb": facts.disk_gb,
+    });
+    show_and_act(api, join_action, true, false, Vec::new()).await?;
+    ssh.must(
+        "systemctl daemon-reload && systemctl enable --now celliary-agent",
+        None,
+    )
+    .await?;
+    if private.is_some() {
+        bootstrap::check_health(&ssh, &server, &cell, &host, 1).await?;
+    }
+    println!("{server} joined");
     Ok(())
 }
 
@@ -997,7 +1103,17 @@ async fn main() {
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
-    if let Err(e) = run(Cli::parse()).await {
+    let cli = if cfg!(windows) && std::env::args_os().len() == 1 {
+        Cli {
+            command: Command::Setup {
+                kit: None,
+                no_open: false,
+            },
+        }
+    } else {
+        Cli::parse()
+    };
+    if let Err(e) = run(cli).await {
         eprintln!("error: {e}");
         std::process::exit(1);
     }

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celliary · Setup</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/setup.css"><script src="/setup.js" defer></script></head>
+<body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" width="34" aria-hidden="true"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#2f57e0"/><stop offset="1" stop-color="#1f8fa6"/></linearGradient></defs><path d="M16 1.5 29 9v14L16 30.5 3 23V9z" fill="url(#g)"/><path d="M16 9.5 22 13v6.5L16 23l-6-3.5V13z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>Celliary <span>Setup</span></div>
+<nav id="modes" aria-label="Setup task"><button data-mode="install">First cell</button><button data-mode="join">Add server</button><button data-mode="panel">Panel</button></nav>
+<div class="end"><span id="local">Connecting</span><button id="exit" class="plain">Exit</button></div></div></header>
+<main class="wrap"><aside><small id="caption">INSTALLATION</small><nav id="steps" aria-label="Progress"></nav>
+<div class="side-note"><b>Private by design</b><p>Setup runs on your computer. SSH secrets stay out of the remote web panel.</p><span id="version"></span></div></aside>
+<div class="content">
+<div id="status" role="status" hidden></div>
+<div id="screen">
+<section id="hosts">
+<h1>Connect your servers</h1><p class="lead">Start with three distinct hosts, one per site. Verify each fingerprint against the provider console.</p>
+<div class="card">
+<div class="bar"><h2>SSH access</h2><button class="text" id="profile">Open saved setup</button><button class="text" id="load">Import inventory</button></div>
+<div id="hosttabs"></div>
+<div id="editor"></div>
+<div class="form split">
+<label class="wide">Operator SSH key <span class="file"><input id="identity" autocomplete="off" placeholder="Create an operator key during installation"><button data-picker="identity">Browse</button></span></label></div>
+<p class="hint" id="keyHint">Use an existing private key or supply initial credentials on every host to generate a new one.</p>
+</div></section>
+<section id="prepare" hidden><h1>Prepare the hosts</h1><p class="lead">Inspect the selected host before making changes. Skip this step on ready servers.</p>
+<div class="card"><div class="bar"><select id="target" aria-label="Host to inspect"></select><button id="inspect">Inspect host</button></div>
+<pre id="facts">Inspection reads OS, CPU, memory, storage and service information.</pre>
+<div id="tools" hidden><h2>Host maintenance</h2>
+<label>Operation<select id="action"><option value="">Choose an action</option><option value="disk">Create an ext4 data volume</option><option value="upgrade">Upgrade Ubuntu 22.04 to 24.04</option><option value="reboot">Reboot a new host</option><option value="firewall">Protect private service ports</option></select></label>
+<div class="form" id="storage" hidden><label>Whole device<input id="disk" placeholder="/dev/nvme1n1"></label><label>Device serial<input id="serial" autocomplete="off"></label></div>
+<div id="filter" hidden><label>Other peer IPv4 addresses<input id="firewallPeers" placeholder="Comma-separated"></label><label>WireGuard UDP port<input type="number" min="1" max="65535" value="51970" id="fwPort"></label></div>
+<div id="approval" hidden><p class="notice" id="danger"></p><label>Confirm by typing <code id="phrase"></code><input id="approvalText" autocomplete="off"></label><button class="warning" id="perform">Run on selected host</button></div></div></div>
+<p class="hint">Make sure the provider firewall permits SSH from your network, ICMP for checks and UDP between peers. Keep the provider recovery console available.</p></section>
+<section id="network" hidden><h1>Network and access</h1><p class="lead">Set the network policy that each host must pass.</p>
+<div class="card">
+<div id="firstNet">
+<h2>Private network</h2>
+<label>Connection<select id="mesh"><option value="new">Create a WireGuard mesh</option><option value="existing">Use an existing private network</option></select></label>
+<div class="form"><label id="portLabel">WireGuard UDP port<input id="port" value="51970" type="number" min="1" max="65535"></label>
+<label id="planLabel">Topology plan (optional)<span class="file"><input id="plan" placeholder="Automatic for three hosts"><button data-picker="plan">Browse</button></span></label></div>
+<p class="hint">A TOML plan overrides the layout below. Use a plan for multiple cells or geographic metadata.</p>
+<div id="layout"><h2 class="split">Cell layout</h2><label>Cell ID<input id="firstCell" value="first"></label>
+<p class="hint">The first three hosts define the sites. Assign additional servers to one of those sites.</p>
+<div id="locations"></div></div>
+</div>
+<div id="admission" hidden>
+<h2>Cell membership</h2><p class="hint">Connect a voter on the Panel tab. Choose an unused private address.</p>
+<label>Private network<select id="extend"><option value="existing">Already connected to this cell</option><option value="mesh">Extend the Celliary WireGuard mesh</option></select></label>
+<div id="extension" hidden>
+<label>WireGuard UDP port<input id="joinPort" type="number" min="1" max="65535" value="51970"></label>
+<p class="hint">Use the operator key for all current members. Allow peer UDP traffic in provider firewalls first. Setup adds a persistent peer and route to each listed server.</p>
+<p id="members"></p><button id="importMembers" class="text">Choose current SSH inventory</button></div>
+<div class="form"><label>Cell ID<input id="cell" value="first"></label><label>Site ID<input id="site" value="site-1"></label></div>
+<div class="roles"><label><input type="checkbox" value="worker" checked> Worker</label><label><input type="checkbox" value="entry"> Entry</label><label><input type="checkbox" value="voter"> Voter</label><label><input type="checkbox" value="spare"> Spare</label></div>
+<details><summary>Custom service endpoints</summary><label>Seed peers<input id="peers" placeholder="Default to current cell peers"></label><label>GreptimeDB URL<input id="greptime" placeholder="Automatic"></label></details>
+</div>
+<h2 class="split">Access rules</h2><div class="form">
+<label>Maximum mean RTT (ms)<input type="number" step="any" min="0.001" id="latency" value="5"></label>
+<label>SSH policy<select id="policy"><option value="keys-only">Keys only</option><option value="preserve">Preserve current policy</option></select></label></div>
+<p class="hint" id="policyHint"></p>
+<label class="check"><input type="checkbox" id="mount">Require a separate volume at /var/lib/celliary</label>
+</div></section>
+<section id="files" hidden><h1>Installation files</h1><p class="lead">Select files on this computer. Use trusted builds for the target architecture.</p>
+<div class="card"><label>Linux agent<span class="file"><input id="binary" placeholder="celliary-linux-amd64"><button data-picker="binary">Browse</button></span></label>
+<label>Web panel<span class="file"><input id="panel" placeholder="Optional for API-only installations"><button data-picker="panel">Archive</button><button data-picker="panel" data-dir>Build folder</button></span></label>
+<p class="hint">Choose a tar.gz archive or a built dist directory. Setup packs the directory automatically.</p>
+<div id="recovery"><h2 class="split">Recovery</h2><label>Private output directory<span class="file"><input id="output"><button data-picker="output" data-dir>Browse</button></span></label>
+<label class="check"><input id="resume" type="checkbox">Resume with the original keys and journal</label>
+<div id="create"><p class="hint">Setup saves the host list and settings in this folder for recovery. Use different passwords for the two encrypted keys. Keep an independent backup.</p><div class="form">
+<label>Root key password<input type="password" id="root" autocomplete="new-password"></label>
+<label>Repeat root password<input type="password" id="root2" autocomplete="new-password"></label>
+<label>Owner key password<input type="password" id="owner" autocomplete="new-password"></label>
+<label>Repeat owner password<input type="password" id="owner2" autocomplete="new-password"></label></div></div></div>
+<div id="authorize" hidden><h2 class="split">Administrator approval</h2>
+<label>Admin ID<input id="admin" value="owner"></label>
+<label>Admin key file<span class="file"><input id="ownerFile" placeholder="owner.json"><button data-picker="ownerFile">Browse</button></span></label>
+<label>Key password<input type="password" id="joinPassword" autocomplete="off"></label></div>
+</div></section>
+<section id="review" hidden><h1>Review and install</h1><p class="lead">Check connectivity and the plan before changing any server.</p>
+<div class="card"><h2>Deployment summary</h2><dl id="summary"></dl>
+<button class="primary" id="check">Run checks</button>
+<div id="confirm" hidden><div class="split"></div><p class="notice" id="consequences"></p><label>Type <code>APPLY</code> to proceed<input id="approvalApply" autocomplete="off"></label><button id="apply" class="primary" disabled>Install cell</button></div></div></section>
+<section id="launch" hidden><h1>Open a private panel</h1><p class="lead">Connect to a voter over SSH. Setup opens an encrypted tunnel on this computer.</p>
+<div class="card"><label>Voter<select id="voter"></select></label><div id="manual"></div><label>Operator SSH key<span class="file"><input id="panelKey" placeholder="Generated operator key"><button data-picker="panelKey">Browse</button></span></label>
+<p class="hint">The tunnel uses the verified celliary-admin account. Sign in on the panel with your owner key file.</p>
+<div class="buttons"><button class="primary" id="connect">Connect panel</button><a class="btn" id="open" target="_blank" rel="noopener" hidden>Open panel ↗</a><button class="plain" id="disconnect" hidden>Disconnect</button></div>
+<div id="connected" hidden><p class="hint" id="ownerPath"></p><p class="hint">Keep Setup running. The tunnel closes when you exit.</p></div>
+</div></section>
+</div>
+<div id="activity" class="card" hidden><div class="bar"><h2>Progress</h2><span id="phase"></span></div><ol id="log"></ol></div>
+<footer><button class="plain" id="back">← Back</button><button class="primary" id="next">Continue →</button></footer>
+</div></main>
+</body></html>

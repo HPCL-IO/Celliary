@@ -1,3 +1,4 @@
+pub(crate) mod wizard;
 use crate::genesis::{self, CombPlan, ServerPlan};
 use crate::join::{self, Auth, Ssh};
 use crate::{access, confirm, create_key_file, open_key_file, read_secret};
@@ -74,6 +75,8 @@ struct Host {
     host_key: String,
     user: Option<String>,
     password_file: Option<PathBuf>,
+    #[serde(skip)]
+    password: Option<zeroize::Zeroizing<String>>,
     identity: Option<PathBuf>,
 }
 
@@ -159,7 +162,7 @@ fn operator_key(
     }
     if hosts
         .values()
-        .any(|h| h.password_file.is_none() && h.identity.is_none())
+        .any(|h| h.password_file.is_none() && h.identity.is_none() && h.password.is_none())
     {
         return Err("supply --identity or an initial key or password file for every server".into());
     }
@@ -193,7 +196,9 @@ async fn connect(h: &Host, key: &Arc<PrivateKey>) -> Result<Ssh, String> {
         return Ok(ssh);
     }
     let pw;
-    let auth = if let Some(path) = &h.password_file {
+    let auth = if let Some(password) = &h.password {
+        Auth::Password(password)
+    } else if let Some(path) = &h.password_file {
         pw = read_secret("", Some(path))?;
         Auth::Password(&pw)
     } else if let Some(path) = &h.identity {
@@ -212,7 +217,22 @@ async fn connect(h: &Host, key: &Arc<PrivateKey>) -> Result<Ssh, String> {
     Ok(ssh)
 }
 
-fn admin_key(path: &Path, password: Option<&Path>) -> Result<KeyPair, String> {
+fn admin_key(path: &Path, password: Option<&Path>, entry: Option<&str>) -> Result<KeyPair, String> {
+    if let Some(secret) = entry {
+        if secret.is_empty() {
+            return Err("Enter a password to protect the signing key.".into());
+        }
+        if path.exists() {
+            let file =
+                crate::KeyFile::from_json(&fs::read_to_string(path).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
+            return file.unlock(Some(secret)).map_err(|e| e.to_string());
+        }
+        let key = KeyPair::generate();
+        let sealed = crate::KeyFile::create(&key, Some(secret)).map_err(|e| e.to_string())?;
+        write(path, sealed.to_json().as_bytes())?;
+        return Ok(key);
+    }
     if path.exists() {
         return open_key_file(path, password);
     }
@@ -237,7 +257,17 @@ struct State {
     entries: usize,
 }
 
+#[cfg(test)]
 fn state(args: &Args, plan: &mut CombPlan, hash: &str) -> Result<State, String> {
+    initial_state(args, plan, hash, None)
+}
+
+fn initial_state(
+    args: &Args,
+    plan: &mut CombPlan,
+    hash: &str,
+    passwords: Option<(&str, &str)>,
+) -> Result<State, String> {
     let dir = args.out.join("initial");
     if !dir.exists() {
         let tmp = args.out.join("preparing");
@@ -248,9 +278,17 @@ fn state(args: &Args, plan: &mut CombPlan, hash: &str) -> Result<State, String> 
             fs::set_permissions(&tmp, fs::Permissions::from_mode(0o700))
                 .map_err(|e| e.to_string())?;
         }
-        let root = admin_key(&tmp.join("root.json"), args.root_password_file.as_deref())?;
+        let root = admin_key(
+            &tmp.join("root.json"),
+            args.root_password_file.as_deref(),
+            passwords.map(|v| v.0),
+        )?;
         if plan.owner_public_key.is_none() {
-            let owner = admin_key(&tmp.join("owner.json"), args.owner_password_file.as_deref())?;
+            let owner = admin_key(
+                &tmp.join("owner.json"),
+                args.owner_password_file.as_deref(),
+                passwords.map(|v| v.1),
+            )?;
             plan.owner_public_key = Some(owner.public_b64());
         }
         let genesis = genesis::build(
@@ -306,7 +344,7 @@ fn state(args: &Args, plan: &mut CombPlan, hash: &str) -> Result<State, String> 
     })
 }
 
-const PACKAGES: &str = r#"set -eu
+pub(crate) const PACKAGES: &str = r#"set -eu
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
 missing=""
 for pkg in ansible-core curl sudo podman iputils-ping wireguard-tools nftables ca-certificates; do
@@ -479,31 +517,46 @@ sha256sum panel.tar.gz > panel.sha256
 "#;
 
 async fn health(ssh: &Ssh, server: &ServerPlan, min_entries: usize) -> Result<(), String> {
+    check_health(ssh, &server.id, &server.cell, &server.address, min_entries).await
+}
+
+pub(crate) async fn check_health(
+    ssh: &Ssh,
+    id: &str,
+    cell: &str,
+    address: &str,
+    min_entries: usize,
+) -> Result<(), String> {
     let cmd = format!(
         "curl --noproxy '*' -fsS --max-time 3 http://{}:7401/agent/v1/health",
-        server.address
+        address
     );
     for _ in 0..40 {
         let out = ssh.run(&cmd, None).await?;
         if out.status == 0
             && let Ok(v) = serde_json::from_str::<serde_json::Value>(&out.stdout)
-            && v["server"] == server.id
-            && v["cell"] == server.cell
+            && v["server"] == id
+            && v["cell"] == cell
             && v["ok"] == true
             && v["entries"].as_u64().unwrap_or(0) >= min_entries as u64
         {
-            println!(
-                "{}: agent {}, {} entries",
-                server.id, v["version"], v["entries"]
-            );
+            println!("{}: agent {}, {} entries", id, v["version"], v["entries"]);
             return Ok(());
         }
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
     Err(format!(
         "{}: agent not ready or journal incomplete, inspect journalctl -u celliary-agent",
-        server.id
+        id
     ))
+}
+
+pub(crate) async fn install_ui(ssh: &Ssh, ui: &[u8]) -> Result<(), String> {
+    ssh.must("install -d -m755 /usr/local/share/celliary", None)
+        .await?;
+    upload(ssh, "/usr/local/share/celliary/panel.tar.gz", "600", ui).await?;
+    if ssh.run("cd /usr/local/share/celliary && test -s ui/index.html && sha256sum --check --status panel.sha256",None).await?.status!=0 {ssh.must(UI,None).await?;}
+    Ok(())
 }
 
 struct Install<'a> {
@@ -530,8 +583,7 @@ impl Install<'_> {
         if let Some(ui) = self.ui
             && cfg.panel_listen.is_some()
         {
-            upload(ssh, "/usr/local/share/celliary/panel.tar.gz", "600", ui).await?;
-            if ssh.run("cd /usr/local/share/celliary && test -s ui/index.html && sha256sum --check --status panel.sha256",None).await?.status!=0 {ssh.must(UI,None).await?;}
+            install_ui(ssh, ui).await?;
         }
         changed |= upload(
             ssh,
@@ -583,7 +635,7 @@ async fn rtts(
     limit: f64,
 ) -> Result<(), String> {
     for s in &plan.servers {
-        println!("{}: checking same-cell routes", s.id);
+        wizard::progress(format!("{} · measuring same-cell routes", s.id));
         let peers: Vec<_> = plan
             .servers
             .iter()
@@ -603,7 +655,19 @@ async fn rtts(
 
 pub async fn run(args: Args) -> Result<(), String> {
     let inv: Inventory = parse(&args.inventory)?;
-    let (mut plan, hash) = topology(&args, &inv)?;
+    provision(args, inv, None, None).await
+}
+
+async fn provision(
+    args: Args,
+    inv: Inventory,
+    passwords: Option<(&str, &str)>,
+    prepared: Option<(CombPlan, String)>,
+) -> Result<(), String> {
+    let (mut plan, hash) = match prepared {
+        Some(p) => p,
+        None => topology(&args, &inv)?,
+    };
     let hosts = validate(&plan, inv, args.wireguard_port.is_some())?;
     let (key, save_identity) = operator_key(&args, &hosts)?;
     let ui = args.ui_archive.as_deref().map(read).transpose()?;
@@ -624,15 +688,16 @@ pub async fn run(args: Args) -> Result<(), String> {
     }
     let mut nodes = BTreeMap::new();
     for s in &mut plan.servers {
+        wizard::progress(format!("Checking SSH and host requirements · {}", s.id));
         let h = &hosts[&s.id];
         let ssh = connect(h, &key)
             .await
             .map_err(|e| format!("{}: {e}", s.id))?;
         let facts = join::parse_facts(&ssh.must(join::FACTS, None).await?)?;
-        println!(
-            "{}: {} with {} CPU, {} MiB, {} GiB",
+        wizard::progress(format!(
+            "{} · {} · {} CPU · {} MiB · {} GiB",
             s.id, facts.os, facts.cpu, facts.memory_mb, facts.disk_gb
-        );
+        ));
         s.os = facts.os;
         s.cpu = facts.cpu;
         s.memory_mb = facts.memory_mb;
@@ -696,7 +761,8 @@ pub async fn run(args: Args) -> Result<(), String> {
     {
         return Err("cancelled".into());
     }
-    let local = state(&args, &mut plan, &hash)?;
+    wizard::progress("Preparing the signed journal and recovery keys");
+    let local = initial_state(&args, &mut plan, &hash, passwords)?;
     if let Some(path) = save_identity {
         persist_identity(&path, &key)?;
         println!(
@@ -705,12 +771,13 @@ pub async fn run(args: Args) -> Result<(), String> {
         );
     }
     for (id, ssh) in &nodes {
-        println!("{id}: checking packages");
+        wizard::progress(format!("{id} · checking packages"));
         ssh.must(PACKAGES, None)
             .await
             .map_err(|e| format!("{id}: {e}"))?;
     }
     if let Some(port) = args.wireguard_port {
+        wizard::progress("Configuring WireGuard");
         mesh(&plan, &hosts, &nodes, port).await?;
     }
     rtts(&plan, &hosts, &nodes, false, args.policy.max_rtt_ms).await?;
@@ -723,6 +790,7 @@ pub async fn run(args: Args) -> Result<(), String> {
     };
     for (i, s) in plan.servers.iter().enumerate() {
         let ssh = &nodes[&s.id];
+        wizard::progress(format!("Installing agent and verifying SSH · {}", s.id));
         access::prepare(ssh, &hosts[&s.id].address, &key, args.policy.ssh_policy).await?;
         install
             .node(ssh, s, i == 0)
@@ -730,6 +798,7 @@ pub async fn run(args: Args) -> Result<(), String> {
             .map_err(|e| format!("{}: {e}", s.id))?;
     }
     for s in &plan.servers {
+        wizard::progress(format!("Checking journal and data services · {}", s.id));
         verify_base(&nodes[&s.id], &s.id).await?;
         access::verify(&hosts[&s.id].address, &hosts[&s.id].host_key, &key).await?;
         health(&nodes[&s.id], s, local.entries).await?;
@@ -751,9 +820,19 @@ fn topology(args: &Args, inv: &Inventory) -> Result<(CombPlan, String), String> 
             "without --plan provide three hosts and --wireguard-port, one host per site".into(),
         );
     }
+    let plan = automatic(&inv.host);
+    let hash = digest(
+        toml::to_string(&plan)
+            .map_err(|e| e.to_string())?
+            .as_bytes(),
+    );
+    Ok((plan, hash))
+}
+
+fn automatic(hosts: &[Host]) -> CombPlan {
     let mut sites = Vec::new();
     let mut servers = Vec::new();
-    for (i, h) in inv.host.iter().enumerate() {
+    for (i, h) in hosts.iter().enumerate() {
         let site = format!("site-{}", i + 1);
         sites.push(genesis::SitePlan {
             id: site.clone(),
@@ -778,7 +857,7 @@ fn topology(args: &Args, inv: &Inventory) -> Result<(CombPlan, String), String> 
             disk_gb: 0,
         });
     }
-    let plan = CombPlan {
+    CombPlan {
         comb: "initial".into(),
         name: "First comb".into(),
         owner: "owner".into(),
@@ -795,13 +874,7 @@ fn topology(args: &Args, inv: &Inventory) -> Result<(CombPlan, String), String> 
             sites,
         }],
         servers,
-    };
-    let hash = digest(
-        toml::to_string(&plan)
-            .map_err(|e| e.to_string())?
-            .as_bytes(),
-    );
-    Ok((plan, hash))
+    }
 }
 
 fn runs_greptime(services: &celliary_services::plan::CombPlan, id: &str) -> bool {
@@ -932,6 +1005,7 @@ mod tests {
                     identity: None,
                     user: None,
                     password_file: None,
+                    password: None,
                 })
                 .collect(),
         }

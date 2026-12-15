@@ -73,6 +73,31 @@ impl Api {
         }
     }
 
+    pub fn local(port: u16, token: Option<String>) -> Result<Self, String> {
+        Ok(Self {
+            base: format!("http://127.0.0.1:{port}"),
+            token,
+            http: reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(20))
+                .build()
+                .map_err(|e| e.to_string())?,
+        })
+    }
+
+    pub async fn key_login(&self, admin: &str, key: &crate::KeyPair) -> Result<Value, String> {
+        let data = self
+            .post("/api/v1/login/challenge", &json!({"admin":admin}))
+            .await?;
+        let challenge = login_challenge(admin, &data)?;
+        self.post(
+            "/api/v1/login/key",
+            &json!({"admin":admin,"nonce":challenge.nonce,"signature":challenge.sign(key)}),
+        )
+        .await
+    }
+
     pub fn from_session() -> Result<Self, String> {
         let s = load_session()?;
         Ok(Self::new(&s.api, Some(s.token)))
@@ -137,5 +162,37 @@ impl Api {
         root_sigs: Vec<String>,
     ) -> Result<Value, String> {
         self.post("/api/v1/actions", &json!({ "action": action, "split_confirmed": split_confirmed, "root_sigs": root_sigs })).await
+    }
+}
+
+fn login_challenge(admin: &str, data: &Value) -> Result<celliary_trust::Challenge, String> {
+    let invalid = "Invalid login challenge.";
+    let nonce = data["nonce"]
+        .as_str()
+        .filter(|s| !s.is_empty() && !s.contains(['\n', '\r']))
+        .ok_or(invalid)?;
+    let challenge = celliary_trust::Challenge {
+        admin: admin.parse().map_err(|_| invalid)?,
+        nonce: nonce.into(),
+        expires: data["expires_ms"].as_u64().ok_or(invalid)? / 1000,
+    };
+    if data["message"].as_str().map(str::as_bytes) != Some(challenge.message().as_slice()) {
+        return Err(invalid.into());
+    }
+    Ok(challenge)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn login_signatures_are_bound_to_the_admin_nonce_and_operation() {
+        let mut c = json!({"message":"celliary-login-v1\nowner\nabc\n123","nonce":"abc","expires_ms":123000});
+        assert!(login_challenge("owner", &c).is_ok());
+        assert!(login_challenge("other", &c).is_err());
+        c["nonce"] = "xyz".into();
+        assert!(login_challenge("owner", &c).is_err());
+        c["message"] = "celliary-root-v1\nowner\nxyz\n123".into();
+        assert!(login_challenge("owner", &c).is_err());
     }
 }

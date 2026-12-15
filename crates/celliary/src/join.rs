@@ -142,6 +142,41 @@ pub struct Output {
 }
 
 impl Ssh {
+    pub async fn forward_panel(&self, stream: &mut tokio::net::TcpStream) -> Result<(), String> {
+        let mut channel = self
+            .handle
+            .channel_open_direct_tcpip("127.0.0.1", 7400, "127.0.0.1", 0)
+            .await
+            .map_err(|e| e.to_string())?
+            .into_stream();
+        tokio::io::copy_bidirectional(stream, &mut channel)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn fingerprint(address: &str) -> Result<String, String> {
+        let target = if address.contains(':') {
+            address.to_string()
+        } else {
+            format!("{address}:22")
+        };
+        let fp = Arc::new(Mutex::new(None));
+        let trust = Trust {
+            fingerprint: fp.clone(),
+            expected: Some(String::new()),
+        };
+        let _ = tokio::time::timeout(
+            Duration::from_secs(15),
+            client::connect(Arc::new(client::Config::default()), target, trust),
+        )
+        .await;
+        fp.lock()
+            .expect("fingerprint lock")
+            .clone()
+            .ok_or_else(|| "No SSH host key received. Check the address and port.".into())
+    }
+
     pub async fn connect(
         address: &str,
         user: &str,
@@ -292,7 +327,7 @@ pub async fn check_rtt(ssh: &Ssh, peers: &[String], limit: f64) -> Result<(), St
                 "mean round trip to {peer} is {ms:.3} ms, limit {limit} ms"
             ));
         }
-        println!("  {peer}: {ms:.3} ms (limit {limit} ms)");
+        crate::bootstrap::wizard::progress(format!("{peer} · {ms:.3} ms (limit {limit} ms)"));
     }
     Ok(())
 }

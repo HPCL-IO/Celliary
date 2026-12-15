@@ -1,5 +1,7 @@
 # Install a private cell
 
+Use the [graphical setup wizard](setup.md) for interactive installation. This guide covers the equivalent bootstrap command.
+
 Run `celliary bootstrap` from a trusted operator machine. The first installation needs three distinct servers, one per site, Ubuntu 24.04 or Debian 13 with systemd, sudo or root access, and an SSH server. Use a firewall that permits SSH from your operator network and the selected UDP port between the three hosts. Keep service ports off the public internet. The installer leaves this firewall in place. Check the assigned sites and the availability of your recovery console before starting.
 
 ## Prepare the operator machine
