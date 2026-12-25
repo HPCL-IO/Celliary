@@ -1,4 +1,3 @@
-//! Linux desktop integration. The session bus carries commands, never credentials or profile data.
 use super::desktop::{self, Action, Desktop};
 use ashpd::desktop::file_chooser::{FileFilter, SelectedFiles};
 use ksni::{TrayMethods, menu::StandardItem};
@@ -75,7 +74,7 @@ impl Indicator {
     fn item(label: &str, action: Action) -> ksni::MenuItem<Self> {
         StandardItem {
             label: label.into(),
-            activate: Box::new(move |tray: &mut Self| {
+            activate: Box::new(move |tray: &mut Self, _token| {
                 let _ = tray.events.try_send(action);
             }),
             ..Default::default()
@@ -106,7 +105,7 @@ impl ksni::Tray for Indicator {
             data: pixels.to_vec(),
         }]
     }
-    fn activate(&mut self, _x: i32, _y: i32) {
+    fn activate(&mut self, _x: i32, _y: i32, _token: Option<String>) {
         let _ = self.events.try_send(Action::Open);
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
@@ -117,17 +116,15 @@ impl ksni::Tray for Indicator {
             Self::item("Disconnect and exit", Action::Exit),
         ]
     }
-    fn watcher_online(&self) {
+    fn tray_available(&self) {
         let _ = self.visible.send(true);
     }
-    fn watcher_offline(&self, _reason: ksni::OfflineReason) -> bool {
+    fn tray_unavailable(&self, _reason: ksni::Error) -> bool {
         let _ = self.visible.send(false);
         true
     }
 }
 
-// Some desktops have no StatusNotifier host. Keep the controls usable there,
-// and stop any open fallback dialog if the tray returns or the client exits.
 async fn dialog(title: &str, zenity: &[&str], kdialog: &[&str]) -> Option<Output> {
     for (tool, args) in [("zenity", zenity), ("kdialog", kdialog)] {
         if let Ok(output) = Command::new(tool)
@@ -178,7 +175,9 @@ async fn pick_file(identity: bool) -> Option<PathBuf> {
         .send()
         .await
     {
-        return request.response().ok()?.uris().first()?.to_file_path().ok();
+        let selected = request.response().ok()?;
+        let uri = selected.uris().first()?.as_str();
+        return reqwest::Url::parse(uri).ok()?.to_file_path().ok();
     }
     let Some(output) = dialog(
         title,
@@ -294,9 +293,8 @@ async fn register(bus: &Connection, commands: Commands) -> Result<bool, String> 
         .at(OBJECT, commands)
         .await
         .map_err(|e| e.to_string())?;
-    // The zbus default would replace the active instance and leave its tunnel running.
     match bus
-        .request_name_with_flags(SERVICE, RequestNameFlags::DoNotQueue.into())
+        .request_name_with_flags(SERVICE, RequestNameFlags::DO_NOT_QUEUE)
         .await
     {
         Err(zbus::Error::NameTaken) => {
@@ -360,7 +358,6 @@ mod tests {
 
     #[tokio::test]
     async fn second_launch_reopens_the_original_connection() {
-        // Never contact the developer's live desktop or start an SSH session.
         let mut daemon = match Command::new("dbus-daemon")
             .args(["--session", "--nofork", "--print-address=1"])
             .stdout(Stdio::piped())
@@ -378,11 +375,7 @@ mod tests {
                 .await
                 .unwrap()
                 .unwrap();
-            let bus = || {
-                zbus::connection::Builder::address(address.as_str())
-                    .unwrap()
-                    .build()
-            };
+            let bus = || zbus::connection::Builder::address(address.as_str()).build();
             let first = bus().await.unwrap();
             let second = bus().await.unwrap();
             let (events, mut rx) = mpsc::channel(4);

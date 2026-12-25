@@ -183,4 +183,21 @@ mod tests {
             Err(TrustError::Cipher(_))
         ));
     }
+
+    #[test]
+    fn stored_key_files_keep_opening() {
+        for (kdf, key) in [
+            (
+                TEST_KDF,
+                "b8a708ff79928f8901dd01b9a8a9a3d0e2f6ea690a3166b5ec04272386556328",
+            ),
+            (
+                KdfParams::default(),
+                "c5a11ba75128bd1b2edc3f948cae6138eb04f2e3f066dd8ade3ed131c7ab04f2",
+            ),
+        ] {
+            let derived = kdf.derive(b"correct horse battery", &[7; 16]).unwrap();
+            assert_eq!(data_encoding::HEXLOWER.encode(&derived[..]), key);
+        }
+    }
 }
