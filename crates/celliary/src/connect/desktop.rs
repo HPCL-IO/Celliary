@@ -1,4 +1,3 @@
-//! Shared connection lifecycle for native desktop launchers.
 use super::{Connected, connect, profile, show};
 use std::path::{Path, PathBuf};
 

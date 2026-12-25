@@ -1,4 +1,3 @@
-//! Local operator transport for the CLI and Celliary Connect.
 pub mod panel;
 pub mod ssh;
 

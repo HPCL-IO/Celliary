@@ -1,5 +1,3 @@
-//! A new mesh member gets the original wg-quick layout. Each existing host
-//! gains an independent peer unit, so the original config and live links stay intact.
 use super::{Result, progress};
 use crate::{
     access, bootstrap,

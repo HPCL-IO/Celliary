@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml"><img src="https://github.com/HPCL-IO/Celliary/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/version-1.1.0-2f57e0" alt="Version 1.1.0"></a>
+  <a href="https://crates.io/crates/celliary"><img src="https://img.shields.io/crates/v/celliary?label=version&color=2f57e0" alt="Version on crates.io"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.96%2B-dea584?logo=rust&logoColor=white" alt="Rust 1.96 or later"></a>
   <a href="docs/pilot.md"><img src="https://img.shields.io/badge/servers-Debian%2013%20%7C%20Ubuntu%2024.04-1f8fa6" alt="Servers: Debian 13 or Ubuntu 24.04"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="Pull requests welcome"></a>
@@ -107,9 +107,9 @@ podman compose up -d
 celliary demo --cells 3 --greptime http://127.0.0.1:14000 --ui ../../crates/celliary-ui/dist
 ```
 
-For real servers, start the [graphical setup wizard](docs/setup.md) with `celliary setup` or double-click `celliary.exe` on Windows. See [automated installation](docs/bootstrap.md) for the command-line workflow. The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
+For real servers, download the archive for your system from the [latest release](https://github.com/HPCL-IO/Celliary/releases/latest) or run `cargo install celliary --locked`. Start the [graphical setup wizard](docs/setup.md) with `celliary setup` or double-click `celliary.exe` on Windows. See [automated installation](docs/bootstrap.md) for the command-line workflow. The [pilot runbook](docs/pilot.md) covers manual deployment and OpenZiti.
 
-For an existing cell, use [Celliary Connect](docs/connect.md). Move `celliary-connect.exe` on Windows or `celliary-connect` on Linux to any folder. Launch it to open the panel through a private SSH tunnel. Run it again to reopen the same connection. The tray menu lets you switch profiles or disconnect. Linux also supports desktops without a tray.
+For an existing cell, use [Celliary Connect](docs/connect.md) from the same release. Move `celliary-connect.exe` on Windows or `celliary-connect` on Linux to any folder. Launch it to open the panel through a private SSH tunnel. Run it again to reopen the same connection. The tray menu lets you switch profiles or disconnect. Linux also supports desktops without a tray.
 
 ## Documentation
 
@@ -118,6 +118,9 @@ For an existing cell, use [Celliary Connect](docs/connect.md). Move `celliary-co
 | [White paper](docs/whitepaper.md) | Why Celliary exists, and why it is not built on Kubernetes. |
 | [Specification](docs/specification.md) | What version 1 is: the rules of the design. |
 | [Operations](docs/operations.md) | Creating a comb, adding servers, deploying applications and watching them; the roadmap. |
+| [Graphical setup](docs/setup.md) | The local wizard: host preparation, the first cell, adding servers, opening the panel. |
+| [Automated installation](docs/bootstrap.md) | The same installation from the command line with `celliary bootstrap`. |
+| [Celliary Connect](docs/connect.md) | The desktop client for Windows and Linux that opens a private panel. |
 | [Pilot runbook](docs/pilot.md) | A first comb on three plain servers and a build server. |
 | [Concept](docs/concept.md) | The first write-up of the idea and its vocabulary. |
 | Blocks | [Network](docs/net.md) · [Secrets](docs/secrets.md) · [Services](docs/services.md) · [SDK](docs/sdk.md) · [Access](docs/access.md) · [Operations duties](docs/ops.md) |
@@ -161,7 +164,7 @@ For an existing cell, use [Celliary Connect](docs/connect.md). Move `celliary-co
 | `celliary-panel` | The panel's HTTP API, with its OpenAPI description. |
 | `celliary-ui` | The panel in the browser (Leptos). |
 | `celliary-harness` | A simulated comb in one process, for scenario tests; `deploy/harness` runs real agents in containers. |
-| `celliary` | The binary. |
+| `celliary` | The `celliary` command, the setup wizard and Celliary Connect. |
 
 </details>
 

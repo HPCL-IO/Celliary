@@ -1,5 +1,3 @@
-//! Read-only status of the private network used before OpenZiti is enabled.
-//! The bootstrap mesh is independent of the journal's managed fast tunnels.
 use crate::{Duty, DutyCtx, DutyOutcome, NodeHandle, Runner};
 use async_trait::async_trait;
 use celliary_core::{Role, ServerId, ServerInfo, ServerReport, ServerState};
@@ -52,8 +50,6 @@ fn address(value: &str) -> Option<IpAddr> {
         .or_else(|| value.parse::<SocketAddr>().ok().map(|a| a.ip()))
 }
 
-// Join the three read-only wg outputs locally. Public keys are temporary join
-// keys only. Never request a dump, which would include private key material.
 fn peers(
     servers: &BTreeMap<IpAddr, ServerId>,
     allowed: &str,
@@ -318,8 +314,6 @@ impl Duty for Observer {
                 (id, sample)
             })
             .buffer_unordered(12);
-        // Bound the whole collection as well as each remote request. An
-        // unavailable or older voter must never turn into a healthy zero.
         let _ = timeout(Duration::from_secs(3), async {
             futures::pin_mut!(calls);
             while let Some((id, sample)) = calls.next().await {

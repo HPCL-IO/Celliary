@@ -15,6 +15,10 @@ and IPv6 host routes to server addresses. WireGuard keys stay on that server.
 An active voter in the same cell can request the latest sample. A link is
 healthy when both interfaces are up and both handshakes are at most three
 minutes old. Missing, unreadable and expired reports appear separately.
+The agent reads only the `allowed-ips`, `latest-handshakes` and `transfer`
+views of `wg show`. The `dump` view contains the private key and is not used.
+A voter waits up to two seconds for each server and three seconds for the
+whole cell. A server that has not answered by then is shown as unknown.
 Samples and latency observations expire after 45 seconds. Received and sent
 bytes are cumulative peer counters and can reset when the interface restarts.
 

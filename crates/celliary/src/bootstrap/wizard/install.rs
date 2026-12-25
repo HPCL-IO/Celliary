@@ -230,7 +230,6 @@ fn automatic_plan(rows: &[Server], hosts: &[Host], cell: &str) -> Result<crate::
     Ok(plan)
 }
 
-// Bind operator approval to the contents as well as the paths in the form.
 pub(super) fn sources(input: &Value) -> Result<String> {
     use sha2::{Digest, Sha256};
     fn hash_file(sum: &mut Sha256, file: &Path) -> Result<()> {

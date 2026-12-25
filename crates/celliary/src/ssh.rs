@@ -1,4 +1,3 @@
-//! SSH transport shared by the installer and the standalone panel client.
 use russh::ChannelMsg;
 use russh::keys::{PrivateKey, PrivateKeyWithHashAlg};
 use std::path::Path;

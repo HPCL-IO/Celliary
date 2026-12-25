@@ -6,7 +6,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Only connection metadata is imported. Never copy a credential into the profile.
 #[derive(Deserialize, Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
@@ -74,7 +73,6 @@ impl Profile {
         Ok(profile)
     }
 
-    /// Validate the destination before the desktop asks for a local SSH identity.
     pub fn metadata(file: &Path) -> Result<Self, String> {
         let mut profile:Self=serde_json::from_str(&read(file)?).map_err(|_|"Choose a Celliary setup.json, setup-profile.json or connect.json with an operator SSH key path.")?;
         if file.file_name().is_some_and(|s| s == "setup.json") && profile.hosts.is_empty() {

@@ -1,4 +1,3 @@
-//! A private panel listener. The destination is fixed in Ssh::forward_panel.
 use crate::ssh::Ssh;
 use serde_json::Value;
 use std::{sync::Arc, time::Duration};
@@ -16,7 +15,6 @@ pub struct Tunnel {
 
 impl Drop for Tunnel {
     fn drop(&mut self) {
-        // Dropping the listener task also drops its JoinSet and all forwarded connections.
         self.task.abort();
     }
 }

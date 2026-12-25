@@ -31,7 +31,16 @@ Connect saves the voter list, host fingerprints, SSH identity path and optional 
 
 A kit import uses `inventory.toml` and, when present, `plan.toml` to select voters. Use an absolute identity path. If the kit inventory changes, choose **Switch profile** to import it again. On startup Connect tries candidates in order. A candidate must accept the operator key as `celliary-admin`, match its pinned host key, and report the expected server and configured cell through the panel health endpoint. The listener binds only to a random port on 127.0.0.1 and forwards to the voter's loopback port 7400. No remote shell or sudo command is required. Each reconnection can have a different port.
 
+## How the client runs
+
+- **One client per desktop session.** On Windows the client finds the window of the running client and asks it to open the panel. On Linux it owns the session bus name `io.hpcl.Celliary.Connect` without allowing replacement. A second launch sends its request to the first one, so the tunnel stays in place.
+- **Commands only.** The session bus and window messages carry the actions open, switch and disconnect. Profiles and credentials stay in the client's own process.
+- **Direct forwarding.** The SSH session opens TCP channels to the voter's panel port and nothing else. Closing the tunnel closes every forwarded connection with it.
+- **Tray and dialogs.** When a tray appears or disappears, the client moves its controls there or back to a dialog window.
+
 ## Install or build
+
+Download the archive for Windows or Linux from the [latest release](https://github.com/HPCL-IO/Celliary/releases/latest). The file `SHA256SUMS` there holds the checksums.
 
 The `celliary` package includes Connect for both platforms. Install just the standalone client with `cargo install celliary --locked --bin celliary-connect`. From a checkout, run `cargo build --release --locked -p celliary --bin celliary-connect`. The result is in `target/release`. The Windows build uses the Windows SDK resource compiler to embed the icon. To package a Linux release with the menu installer, run `sh deploy/connect/package-linux.sh` in the workspace root after the release build. The archive appears in `output/`.
 

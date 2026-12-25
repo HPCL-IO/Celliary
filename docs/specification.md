@@ -347,7 +347,7 @@ GreptimeDB keeps metrics, logs and traces in one store. Grafana is an interim se
 celliary/
   Cargo.toml            workspace
   crates/
-    celliary/           the binary: agent, panel, command line
+    celliary/           the binary: agent, panel, command line, setup wizard; Celliary Connect
     celliary-core/      types, hybrid logical clock, journal model, merge rules
     celliary-journal/   storage and replication of the journal
     celliary-manifest/  TOML manifest, docker-compose and Quadlet import
@@ -356,18 +356,17 @@ celliary/
     celliary-duty/      the duty interface every block runs inside the agent
     celliary-net/       Envoy routes, nftables, OpenZiti, faces, fast tunnels, the node API over OpenZiti
     celliary-secrets/   OpenBao, the secret store, certificates, DNS, the edge
-    celliary-services/  etcd, PostgreSQL with Patroni, SeaweedFS, Iggy, RIVET, GreptimeDB, backups, guardians
-    celliary-ops/       alert delivery, upgrades in waves, the Ansible base system
+    celliary-services/  etcd, PostgreSQL with Patroni and its image recipe, SeaweedFS, Iggy, RIVET, GreptimeDB, backups, guardians
+    celliary-ops/       alert delivery, upgrades in waves, the Ansible base system and its roles
     celliary-trust/     keys, key files, passwords, one-time codes, sessions, root of trust
     celliary-obs/       GreptimeDB schema, writes and queries; Grafana dashboards
     celliary-panel/     the panel's server side and API
     celliary-ui/        the panel's browser side (Leptos)
     celliary-harness/   a simulated comb in one process
     celliary-sdk/       level 2: units, epochs, relocation, handoff, names
+  deploy/connect/       the Linux archive and menu entry of Celliary Connect
   deploy/dev/           GreptimeDB and Grafana for development
   deploy/harness/       a comb of real agents in Podman containers
-  deploy/images/        the PostgreSQL image recipe
-  ansible/              roles run by the agent with a local connection
   docs/
 ```
 

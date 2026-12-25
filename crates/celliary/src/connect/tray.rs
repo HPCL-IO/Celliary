@@ -1,5 +1,3 @@
-//! The message window and the notification icon live on the entry thread.
-//! Tokio's worker threads keep forwarding traffic while the menu is open.
 use super::desktop::{self, Action, Desktop};
 use std::{
     mem::{size_of, zeroed},
@@ -49,9 +47,7 @@ fn select_instead(error: &str) -> bool {
         == rfd::MessageDialogResult::Yes
 }
 
-// No pointers to application state cross the Win32 callback boundary.
 unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    // SAFETY: Windows supplies a live window for the duration of this callback.
     unsafe {
         match message {
             TRAY => {
@@ -83,7 +79,6 @@ struct Tray {
 
 impl Tray {
     fn create() -> Result<Option<Self>, String> {
-        // SAFETY: strings are static and NUL-terminated. All handles stay on this thread.
         unsafe {
             let previous = FindWindowW(CLASS, null());
             if !previous.is_null() && PostMessageW(previous, COMMAND, OPEN, 0) != 0 {
@@ -152,14 +147,12 @@ impl Tray {
 
     fn update(&mut self, text: &str) {
         self.tip(text);
-        // SAFETY: the icon structure belongs to this live window.
         unsafe {
             Shell_NotifyIconW(NIM_MODIFY, &self.icon);
         }
     }
 
     fn menu(&self) -> usize {
-        // SAFETY: menu strings remain valid until the synchronous menu call returns.
         unsafe {
             let menu = CreatePopupMenu();
             if menu.is_null() {
@@ -188,7 +181,6 @@ impl Tray {
     }
 
     fn next(&self) -> usize {
-        // SAFETY: GetMessage initializes msg on success. Dispatch uses the same UI thread.
         unsafe {
             let mut msg: MSG = zeroed();
             while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
@@ -215,7 +207,6 @@ impl Tray {
 
 impl Drop for Tray {
     fn drop(&mut self) {
-        // SAFETY: the handles are owned by this instance and released exactly once.
         unsafe {
             Shell_NotifyIconW(NIM_DELETE, &self.icon);
             DestroyWindow(self.window);

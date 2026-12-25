@@ -55,7 +55,6 @@ async fn connect(profile: &Profile, remember: bool) -> Result<Connected, String>
     let mut failures = Vec::new();
     for h in &profile.hosts {
         let attempt = async {
-            // A panel connection needs only direct TCP forwarding, never a root shell.
             let ssh = Ssh::connect(
                 &h.address,
                 "celliary-admin",
