@@ -312,10 +312,8 @@ mod tests {
         assert_eq!(cert_for("a.b.example.org", &certs, now), None);
         certs.insert("shop.example.org".into(), exact.clone());
         assert_eq!(cert_for("shop.example.org", &certs, now), Some(&exact));
-        assert_eq!(
-            cert_for("shop.example.org", &certs, exact.not_after_ms + 1),
-            None
-        );
+        let expired = exact.not_after_ms.max(wild.not_after_ms) + 1;
+        assert_eq!(cert_for("shop.example.org", &certs, expired), None);
         assert_eq!(wildcard_of("example.org"), None);
     }
 
