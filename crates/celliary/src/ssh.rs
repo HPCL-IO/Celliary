@@ -107,15 +107,13 @@ impl Ssh {
             format!("{address}:22")
         };
         let fingerprint = Arc::new(Mutex::new(None));
-        let config = Arc::new(client::Config {
-            inactivity_timeout: Some(Duration::from_secs(300)),
-            keepalive_interval: Some(Duration::from_secs(15)),
-            ..Default::default()
-        });
+        let mut config = client::Config::default();
+        config.inactivity_timeout = Some(Duration::from_secs(300));
+        config.keepalive_interval = Some(Duration::from_secs(15));
         let mut handle = tokio::time::timeout(
             Duration::from_secs(20),
             client::connect(
-                config,
+                Arc::new(config),
                 target.as_str(),
                 Trust {
                     fingerprint: fingerprint.clone(),
