@@ -39,7 +39,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "1.1.0"
+version = "1.1.1"
 edition = "2024"
 rust-version = "1.96"
 license = "Apache-2.0"
@@ -48,20 +48,20 @@ repository = "https://github.com/HPCL-IO/Celliary"
 publish = ["crates-io"]
 
 [workspace.dependencies]
-celliary-core = { path = "crates/celliary-core", version = "=1.1.0" }
-celliary-journal = { path = "crates/celliary-journal", version = "=1.1.0" }
-celliary-trust = { path = "crates/celliary-trust", version = "=1.1.0" }
-celliary-manifest = { path = "crates/celliary-manifest", version = "=1.1.0" }
-celliary-net = { path = "crates/celliary-net", version = "=1.1.0" }
-celliary-obs = { path = "crates/celliary-obs", version = "=1.1.0" }
-celliary-agent = { path = "crates/celliary-agent", version = "=1.2.0" }
-celliary-cell = { path = "crates/celliary-cell", version = "=1.1.0" }
-celliary-sdk = { path = "crates/celliary-sdk", version = "=1.1.0" }
-celliary-duty = { path = "crates/celliary-duty", version = "=1.1.0" }
-celliary-secrets = { path = "crates/celliary-secrets", version = "=1.1.0" }
-celliary-services = { path = "crates/celliary-services", version = "=1.1.0" }
-celliary-ops = { path = "crates/celliary-ops", version = "=1.1.0" }
-celliary-panel = { path = "crates/celliary-panel", version = "=1.1.0" }
+celliary-core = { path = "crates/celliary-core", version = "=1.1.1" }
+celliary-journal = { path = "crates/celliary-journal", version = "=1.1.1" }
+celliary-trust = { path = "crates/celliary-trust", version = "=1.1.1" }
+celliary-manifest = { path = "crates/celliary-manifest", version = "=1.1.1" }
+celliary-net = { path = "crates/celliary-net", version = "=1.1.1" }
+celliary-obs = { path = "crates/celliary-obs", version = "=1.1.1" }
+celliary-agent = { path = "crates/celliary-agent", version = "=1.2.1" }
+celliary-cell = { path = "crates/celliary-cell", version = "=1.1.1" }
+celliary-sdk = { path = "crates/celliary-sdk", version = "=1.1.1" }
+celliary-duty = { path = "crates/celliary-duty", version = "=1.1.1" }
+celliary-secrets = { path = "crates/celliary-secrets", version = "=1.1.1" }
+celliary-services = { path = "crates/celliary-services", version = "=1.1.1" }
+celliary-ops = { path = "crates/celliary-ops", version = "=1.1.1" }
+celliary-panel = { path = "crates/celliary-panel", version = "=1.1.1" }
 
 tokio = { version = "1.54", features = ["full"] }
 tokio-util = "0.7"
